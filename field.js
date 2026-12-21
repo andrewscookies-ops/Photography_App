@@ -37,7 +37,9 @@ fill('isoCeiling',[100,200,400,800,1600,3200,6400,12800,25600,51200].map(n=>[n,n
 $('isoCeiling').value=51200;
 fill('floorTime',[[0,'Automatic'],...[15,30,60,125,250,500,1000,2000,4000].map(n=>[n,'1/'+n])]);
 $('recommendedCard').querySelector('.section-header').textContent='Exposure notes';
-$('lightCard').querySelector('.section-header').textContent='Scene light';
+const lightHeading=$('lightCard').querySelector('.section-header');
+lightHeading.innerHTML='<span>Scene light<small>Drag to match the light</small></span>';
+lightHeading.append($('cameraMeterOpen'));
 $('evCtrl').insertAdjacentHTML('beforeend','<div class="marks rail"><span>−4</span><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>');
 document.querySelector('#evDescriptor .ev-numeric').append($('calBtn'));
 const gearBtn=document.querySelector('.dashboard-actions button');

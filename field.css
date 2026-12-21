@@ -61,7 +61,7 @@ a{color:var(--accent)}
 #gearSummary #whyToggle:hover,#gearSummary #whyToggle[aria-expanded=true]{color:var(--pointer)}
 #gearLine{letter-spacing:0;opacity:.8;text-transform:none;overflow-wrap:anywhere}
 #lightCard{position:relative}
-#lightCard .section-header{margin-bottom:4px}
+#lightCard .section-header{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 0}
 /* A recessed strip under the engraved divisions. */
 #evCtrl{background:none;border:0;height:62px;margin:5px 0 0;cursor:ew-resize}
 #evCtrl .ev-track{
@@ -75,7 +75,7 @@ a{color:var(--accent)}
 #evCtrl .tick:nth-child(8n+1){height:16px;width:2px}
 #evCtrl .ev-handle{background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:12px;height:28px;box-sizing:border-box;top:17px;box-shadow:0 1px 2px #21170966}
 #evCtrl .marks{position:absolute;left:4px;right:4px;bottom:6px;margin:0}
-#lightCard .section-header:after{content:"Drag to match the light";float:right;font:normal 12px Arial,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
+#lightCard .section-header small{display:block;margin-top:3px;font:normal 12px Arial,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
 .redLight #evCtrl .ev-track{background:linear-gradient(90deg,#2c0705,#8d2218,#ff6b50);box-shadow:inset 0 0 0 1px #ac4834}
 .redLight #evCtrl .ev-handle{background:var(--pointer);box-shadow:0 0 0 1px #200300}
 #evDescriptor,#evDescLabel{border:none;background:none;box-shadow:none;padding:0;margin:0;min-height:0}
@@ -86,7 +86,6 @@ a{color:var(--accent)}
 #evDescriptor .ev-numeric input{min-height:34px;width:90px}
 .phone-meter-launch{margin-top:8px}
 .phone-meter-launch button{flex:1;font-size:13px;padding:8px 5px;min-height:44px}
-#cameraMeterOpen{flex:1.5}
 #cameraMeterModal .phone-meter-video{max-height:29vh;width:100%;aspect-ratio:16/10}
 #recommendedCard{padding:9px 12px}
 #lightCard #warning:empty{display:none}
@@ -127,8 +126,7 @@ a{color:var(--accent)}
 #instrument #panelActions button[aria-expanded=true]{background:var(--dial);color:var(--ink)}
 #recommendedCard .why-settings{margin:0;padding:0;border:0}
 #lightCard #warning{margin:8px 0 0;min-height:0;font-size:13px;line-height:1.4}
-.sliderRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:7px}
-#cameraMeterOpen{display:grid;place-items:center;width:44px;height:44px;padding:0;margin-top:-8px}
+#cameraMeterOpen{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0}
 #evDescriptor .ev-numeric{display:flex;align-items:center;flex-wrap:nowrap;gap:9px}
 #evDescriptor .ev-numeric label{min-width:0;flex:0 1 auto;white-space:nowrap}
 #evDescriptor .ev-numeric input{min-width:0;width:78px}
