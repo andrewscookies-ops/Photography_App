@@ -65,7 +65,7 @@ a{color:var(--accent)}
 /* A recessed strip under the engraved divisions. */
 #evCtrl{background:none;border:0;height:62px;margin:5px 0 0;cursor:ew-resize}
 #evCtrl .ev-track{
-  top:17px;height:17px;border-radius:3px;
+  top:17px;height:8px;border-radius:3px;
   background:linear-gradient(90deg,#25314b,#405d7a 19%,#779db3 39%,#bdd1cf 56%,#f1e4bb 74%,#eab461 91%,#d98e39);
   box-shadow:inset 0 2px 3px #211d1745,inset 0 0 0 1px #20180e30,0 1px #fff6
 }
@@ -73,8 +73,9 @@ a{color:var(--accent)}
 #evCtrl .tick{background:var(--text);height:7px;opacity:.68}
 #evCtrl .tick.major{height:13px;width:1px;opacity:1}
 #evCtrl .tick:nth-child(8n+1){height:16px;width:2px}
-#evCtrl .ev-handle{background:#bd3f26;box-shadow:0 0 0 1px #fff5dc,1px 1px 3px #21170966;border-radius:1px;width:4px;height:33px;top:20px}
-#evCtrl .ev-handle:before{content:'';position:absolute;top:-2px;left:-4px;width:12px;height:6px;border-radius:1px;background:inherit;box-shadow:0 1px 1px #25130033}
+#evCtrl .ev-handle{background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:12px;height:24px;box-sizing:border-box;top:17px;box-shadow:0 1px 2px #21170966}
+#evCtrl[inert]>*{visibility:hidden}
+#evCtrl[inert]:after{content:attr(data-reading) "  ↓";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:600 14px var(--mono)}
 #evCtrl .marks{position:absolute;left:4px;right:4px;bottom:6px;margin:0}
 #lightCard .section-header:after{content:"Drag to match the light";float:right;font:normal 12px Arial,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
 .redLight #evCtrl .ev-track{background:linear-gradient(90deg,#2c0705,#8d2218,#ff6b50);box-shadow:inset 0 0 0 1px #ac4834}
@@ -237,7 +238,8 @@ header #openShare{display:grid;place-items:center}
 #topLight{width:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 5px;border:none;background:none;color:#ebc488;box-shadow:none;font:inherit;min-height:42px;white-space:nowrap}
 #topLight:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #topLight[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
-#topAdjust{border-top:1px solid #ffffff21}
+body header{backdrop-filter:none;-webkit-backdrop-filter:none}
+#topAdjust{position:fixed;inset:auto 0 0;background:var(--ink);padding:6px max(14px,calc(50% - 318px)) calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 6px #0002;border-top:1px solid #ffffff21}
 #topSource{font:12px var(--mono);color:var(--dial);margin:0;white-space:nowrap}
 #topSlider{appearance:none;-webkit-appearance:none;cursor:ew-resize;flex:1;height:44px;border:0;margin:0;padding:0 4px;background:transparent;touch-action:pan-y;--spectrum:linear-gradient(90deg,#354569,#779db3,#bdd1cf,#f1e4bb,#d98e39)}
 #topSlider::-webkit-slider-runnable-track{height:8px;background:var(--spectrum);border-radius:3px}

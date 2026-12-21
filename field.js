@@ -163,6 +163,7 @@ window.fieldBracket=(r,span,step,param)=>{
 const topMeter=$('topMeter'),topLight=$('topLight'),topSlider=$('topSlider');
 function expandLight(open){
   $('topAdjust').hidden=!open;
+  $('evCtrl').inert=open;
   topLight.setAttribute('aria-expanded',String(open));
 }
 function pinMeter(){
@@ -197,6 +198,7 @@ function refreshTopMeter(r){
   set('topSettings','ISO '+r.iso+' · f/'+r.N+' · '+fmtSh(r.t));
   set('topValue','EV '+value.toFixed(1));
   set('topSource',incident?'Incident EV':'Scene EV');
+  $('evCtrl').dataset.reading=$('topSource').textContent+' '+value.toFixed(1);
   topSlider.max=incident?20:16;
   topSlider.value=value.toFixed(1);
   topLight.setAttribute('aria-label','Adjust '+(incident?'incident':'scene')+' light, EV '+value.toFixed(1));

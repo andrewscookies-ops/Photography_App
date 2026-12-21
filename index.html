@@ -414,7 +414,7 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=515">
+<link rel="stylesheet" href="field.css?v=516">
 </head>
 <body>
 <header>
@@ -552,7 +552,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.15 — December 2026<br><br>
+      Version 5.0.16 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -2537,6 +2537,20 @@ function updatePushPull(){
 
   // Keep expanding exposure notes from moving the track under the pointer.
   var notes=document.getElementById('recommendedCard');
+  // Release any extra space below the controls as the user scrolls back up.
+  function trimDragSpace(){
+    var floor=parseFloat(document.body.style.minHeight);
+    if(!dragging && floor){
+      var bottom=Math.ceil(window.scrollY+window.innerHeight);
+      if(bottom<floor) document.body.style.minHeight=window.scrollY>0?bottom+'px':'';
+    }
+  }
+  window.addEventListener('scroll',trimDragSpace,{passive:true});
+  function resetDragSpace(){ if(!dragging) document.body.style.minHeight=''; }
+  window.addEventListener('resize',resetDragSpace);
+  for(var action of ['whyToggle','gearToggle','altToggle']){
+    document.getElementById(action)?.addEventListener('click',resetDragSpace);
+  }
   function startDrag(clientX){
     // A disappearing warning must not clamp the scroll position at page end.
     document.body.style.minHeight=(window.scrollY+window.innerHeight)+'px';
@@ -2545,6 +2559,7 @@ function updatePushPull(){
       notes.style.overflow='hidden';
     }
     dragging=true;
+    document.documentElement.style.overflowAnchor='none';
     window.__evDragging=true;
     ctrl.classList.add('ev-dragging');
     document.getElementById('output')?.classList.remove('flash-animate');
@@ -2559,13 +2574,15 @@ function updatePushPull(){
     ctrl.classList.remove('ev-dragging');
     if(tip){ tip.setAttribute('aria-hidden','true'); }
     try{ recalc(); }catch(_e){}
-    document.body.style.minHeight='';
     if(notes.style.height){
       var before=ctrl.getBoundingClientRect().top;
       notes.style.height='';
       notes.style.overflow='';
-      window.scrollBy(0,ctrl.getBoundingClientRect().top-before);
+      var targetY=window.scrollY+ctrl.getBoundingClientRect().top-before;
+      document.body.style.minHeight=Math.ceil(targetY+window.innerHeight)+'px';
+      window.scrollTo(0,targetY);
     }
+    document.documentElement.style.overflowAnchor='';
   }
 
   function bind(){
@@ -3110,6 +3127,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=515"></script>
+<script src="field.js?v=516"></script>
 </body>
 </html>
