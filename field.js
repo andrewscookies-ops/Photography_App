@@ -208,6 +208,7 @@ function render(limited){
   const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
   $('ap').value=r.N;$('time').value=r.t;
   refreshTopMeter(r);
+  renderIntent(r);
   set('isoReading',r.iso);set('isoLabel',auto()?'ISO · AUTO':'ISO · FIXED');
   set('modeName',({P:'Program',A:'Aperture priority',S:'Shutter priority',M:'Manual'})[mode]);
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
@@ -387,7 +388,86 @@ function units(feet){
 $('units').value=read('distanceUnits','ft');
 $('units').onchange=()=>{save('distanceUnits',val('units'));units(val('units')==='ft');recalc()};
 const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoFloor','isoCeiling','floorTime','mtDofFormat'];
+// Each strip illustrates the requested look, independent of the metered result.
 const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
+const looks=[
+ ['Background',['Sharp','Mostly sharp','Balanced','Soft','Very soft']],
+ ['Motion',['Motion blur','Slight blur','Balanced','Sharp','Freeze action']],
+ ['Auto ISO',['Favor low','Lower','Balanced','Higher','Favor high']]
+];
+function intentFrame(row,i){
+ const blur=[0,.55,1.2,2.1,3.5][i];
+ const trail=[4,2.4,1,.45,0][i];
+ const id='look'+row+i;
+ const scene=row===0?`
+  <filter id="${id}"><feGaussianBlur stdDeviation="${blur}"/></filter>
+  <g filter="url(#${id})"><circle cx="43" cy="10" r="6" fill="#edac50"/>
+  <path fill="#738d96" d="M-4 27L13 6l11 13 8-9 20 20 12-10v23H-4Z"/>
+  <path fill="#fcf0ce" d="M7 13l6-7 6 7-6-3Z"/>
+  <path fill="#425955" d="M-4 21L9 31l11-10 12 10 20-14 12 5v20H-4Z"/>
+  <path fill="#263f39" d="M9 17l-6 14h4l-5 6h15l-6-6h4Zm40 5-8 16h16Z"/></g>
+  <path fill="#2c2923" stroke="#f9e3b7" stroke-width=".9" d="M18 42l2-11q1-4 7-5v-3a6 6 0 1 1 6 0v3q6 1 7 5l2 11Z"/>`:
+  `<filter id="${id}" x="-50%" width="200%"><feGaussianBlur stdDeviation="${trail} 0"/></filter>
+  <circle cx="11" cy="9" r="5" fill="#efb35e"/>
+  <path fill="#97a7a0" d="M0 19l16-7 16 7L49 9l11 6v15H0Z"/>
+  <path fill="#59625e" d="M0 26h60v14H0z"/><path stroke="#f8dfaa" stroke-width="1.5" stroke-dasharray="10 6" d="M0 35h60"/>
+  <g filter="url(#${id})">
+  <path fill="#b23f24" stroke="#632e25" d="M11 28v-8l6-1 6-6h13l8 6 7 2v7Z"/>
+  <path fill="#f5ead0" d="M20 19l4-5h4v5Zm10 0v-5h5l6 5zM46 22h5v2h-5z"/>
+  <path stroke="#efbb69" d="M12 25h38"/>
+  <g fill="#e7d5b0" stroke="#282722" stroke-width="3"><circle cx="20" cy="28" r="3"/><circle cx="42" cy="28" r="3"/></g></g>`;
+ return `<svg aria-hidden="true" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice"><rect width="60" height="40" fill="#e9dec0"/>${scene}</svg>`;
+}
+segments.forEach((id,row)=>{
+ const strip=$(id),[title,names]=looks[row];
+ strip.previousElementSibling.remove();
+ strip.setAttribute('role','group');
+ strip.setAttribute('aria-label',title);
+ strip.insertAdjacentHTML('beforebegin',`<div class="lookTitle"><strong>${title}</strong><span id="${id}Choice"></span></div>`);
+ strip.insertAdjacentHTML('afterend',`<div class="lookEnds"><span>${row===2?'Less noise':names[0]}</span><span>${row===2?'More sensitivity':names[4]}</span></div>`);
+ [...strip.children].forEach((b,i)=>{
+   b.setAttribute('aria-label',names[i]);
+   b.title=names[i];
+   if(row<2)b.innerHTML=intentFrame(row,i);
+   else b.innerHTML='<i aria-hidden="true" style="--level:'+((i+1)*4)+'px"></i>';
+ });
+});
+$('ciGrainSeg').parentElement.insertAdjacentHTML('afterend','<div class="sub" id="fixedTexture"></div>');
+const support=$('ciTripod2').closest('div');
+support.insertAdjacentHTML('beforeend','<button id="resetIntent" type="button">Reset look</button>');
+$('ciSummary').hidden=true;
+support.insertAdjacentHTML('afterend','<div class="sub" id="intentNote"></div>');
+// A fresh choice starts from the recommended pair, preserving any dial locks.
+$('creativeCard').addEventListener('click',e=>{
+ if(e.target.closest('button,input'))shift=0;
+},true);
+on('resetIntent',()=>{
+ for(const id of segments)for(const b of $(id).children)b.classList.toggle('active',b.dataset.val==='balanced');
+ $('ciTripod2').checked=$('ciPanning2').checked=false;
+ updateCISummary();recalc();
+});
+function renderIntent(r){
+ const fixed=!auto();
+ $('ciGrainSeg').parentElement.hidden=fixed;
+ $('fixedTexture').hidden=!fixed;
+ if(fixed)set('fixedTexture',currentCaptureMode()==='film'?'Film · ISO '+r.iso+' · Grain depends on the film stock.':'ISO '+r.iso+' is fixed. Enable Auto ISO to adjust sensitivity.');
+ const locked=['AM'.includes(mode),'SM'.includes(mode),false];
+ segments.forEach((id,row)=>{
+   const strip=$(id);
+   for(const b of strip.children)b.setAttribute('aria-pressed',String(b.classList.contains('active')));
+   const name=strip.querySelector('.active')?.getAttribute('aria-label')||'Balanced';
+   const value=[ 'f/'+r.N,fmtSh(r.t),'ISO '+r.iso ][row];
+   set(id+'Choice',(locked[row]?'Locked':name)+' · '+value);
+ });
+ const ci=getCI();
+ const note=mode!=='P'?'Choose P to let the meter adjust both dials.':
+   ci.panning?'Follow your subject as you shoot to streak the background.':
+   ci.tripod?'A tripod steadies the camera during longer exposures.':
+   ci.freeze<.5?'Keep the camera still to blur only the moving subject.':'';
+ $('intentNote').hidden=!note;
+ set('intentNote',note);
+}
+
 function settings(){
  return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',
    intent:segments.map(k=>$(k).querySelector('.active')?.dataset.val),tripod:$('ciTripod2').checked,pan:$('ciPanning2').checked,
