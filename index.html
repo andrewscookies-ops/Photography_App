@@ -46,9 +46,6 @@
     .ev-control { height: 44px; padding: 8px 4px; }
     .ev-descriptor { flex-direction: column; gap: 4px; padding: 6px 6px; }
     #exposureTriangle { max-width: 98vw; }
-    .incident-dial { width: 60px; height: 60px; }
-    .incident-center { width: 16px; height: 16px; }
-    .incident-readouts .value { font-size: 12px; }
     .section-header { font-size: 15px; }
   }
   :root{
@@ -144,17 +141,11 @@
   }
   .meter-source-line{font-size:12px;color:var(--muted);margin-top:-4px}
   .meter-source-line.incident-active{color:var(--accent);font-weight:650}
-  .incident-explain{font-size:13px;line-height:1.45;color:var(--text);padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
-  .incident-entry{display:grid;grid-template-columns:minmax(120px,1fr) auto;gap:8px;align-items:end;margin-top:2px}
-  .incident-entry label{margin:0}
-  .incident-entry button{width:auto;white-space:nowrap}
   .meter-exposure-entry{display:grid;grid-template-columns:repeat(3,minmax(82px,1fr)) auto;gap:8px;align-items:end;margin-top:2px}
   .meter-exposure-entry label{margin:0}
   .meter-exposure-entry button{width:auto;white-space:nowrap}
   @media(max-width:640px){
     #evDescLabel{font-size:19px}
-    .incident-entry,.meter-exposure-entry{grid-template-columns:1fr}
-    .incident-entry button,.meter-exposure-entry button{width:100%}
   }
   .ev-numeric{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
   .ev-numeric label{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--muted)}
@@ -421,27 +412,9 @@
   @media (max-width: 640px){
     .ambient-actions{flex-direction:column;align-items:stretch}
     .ambient-buttons{justify-content:flex-start}
-    .incident-readouts{width:100%;max-width:none}
   }
-  .incident-card{max-width:360px}
-  .incident-wrap{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:4px}
-  .incident-wrap label{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);font-weight:600}
-  .incident-dial-box{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.incident-dial{width:78px;height:78px;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 35%, rgba(255,255,255,0.3), rgba(0,0,0,0.25));border:1px solid var(--border);box-shadow:0 4px 12px rgba(15,23,42,0.18), inset 0 2px 4px rgba(255,255,255,0.15);transition:box-shadow .15s ease, border-color .15s ease;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none}
-  .incident-dial::before{content:'';position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,0.4), rgba(0,0,0,0.25));opacity:0.7;pointer-events:none}
-  .incident-pointer{position:absolute;left:50%;top:50%;width:5px;height:44%;background:var(--accent);border-radius:999px;transform-origin:50% 90%;transform:translate(-50%, -90%) rotate(-135deg);box-shadow:0 0 6px rgba(13,110,253,0.35);transition:transform .08s ease;pointer-events:none}
-  .incident-dial.incident-empty .incident-pointer{background:var(--muted);box-shadow:none;opacity:0.7}
-  .incident-center{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle, rgba(255,255,255,0.85), rgba(0,0,0,0.3));border:1px solid var(--border);box-shadow:inset 0 2px 4px rgba(0,0,0,0.3);pointer-events:none}
-  .incident-readouts{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);flex:0 0 auto;width:clamp(180px,32vw,220px);min-height:110px;max-height:110px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--chipBg);overflow:hidden}
-  .incident-readouts div{display:flex;align-items:baseline;justify-content:space-between}
-  .incident-readouts .label{text-transform:uppercase;letter-spacing:.6px;font-size:10px;flex:0 0 auto}
-  .incident-readouts .value{font-size:14px;font-weight:600;color:var(--text);flex:0 0 auto;min-width:6ch;text-align:right;font-variant-numeric:tabular-nums}
-  #incidentClear{width:auto;padding:6px 10px;font-size:12px;background:var(--btn-bg);border:1px solid var(--border);border-radius:8px}
-  #incidentClear:hover{background:var(--btn-bg-hover)}
-  .incident-descriptor-group{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
-  .incident-note{font-size:12px;color:var(--muted);line-height:1.4;word-break:break-word;font-variant-numeric:tabular-nums}
 </style>
-<link rel="stylesheet" href="field.css?v=512">
+<link rel="stylesheet" href="field.css?v=514">
 </head>
 <body>
 <header>
@@ -569,7 +542,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.13 — December 2026<br><br>
+      Version 5.0.14 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -689,42 +662,51 @@
         </div>
       </div>
 
-      <div id="incidentDrawer" style="display:none;" class="incident-wrap incident-compact">
-        <div class="incident-explain">
-          <strong>Incident light</strong> is the light falling on your subject. If you have a handheld light meter, enter its reading here and the app will use it instead of the scene-light estimate.
-        </div>
-
-        <div class="incident-entry">
-          <label>Incident EV (EV100)
-            <input id="incidentExactInput" type="number" min="-4" max="20" step="0.1" inputmode="decimal" placeholder="e.g. 12.3">
-          </label>
-          <button type="button" id="incidentUseExact">Use EV</button>
-        </div>
-
-        <div class="sub">If your meter does not report EV100, enter the exposure combination it shows instead:</div>
-        <div class="meter-exposure-entry">
-          <label>Meter ISO<input id="incidentMeterISO" type="number" min="1" step="1" value="100"></label>
-          <label>Aperture<input id="incidentMeterN" type="number" min="0.7" max="128" step="0.1" value="4"></label>
-          <label>Shutter<input id="incidentMeterT" type="text" value="1/125" inputmode="text"></label>
-          <button type="button" id="incidentUseExposure">Use meter exposure</button>
-        </div>
-
-        <div class="sub">No meter? You can also estimate subject light with the dial.</div>
-        <div class="incident-dial-box">
-          <div id="incidentDial" class="incident-dial" role="slider" aria-label="Incident EV estimate" aria-valuemin="-4" aria-valuemax="16" aria-valuenow="13" tabindex="0">
-            <div class="incident-pointer" id="incidentPointer"></div>
-            <div class="incident-center"></div>
+      <div id="incidentDrawer" style="display:none">
+        <div class="incidentBody">
+          <div class="incidentCase">
+            <div class="incidentLCD">
+              <div><span id="incidentMode">Scene</span> · EV100<strong id="incidentEvReadout">—</strong></div>
+              <div>≈ LUX<strong id="incidentLuxReadout">—</strong></div>
+            </div>
+            <div id="incidentDial" role="slider" tabindex="0" aria-label="Incident light EV100" aria-valuemin="-4" aria-valuemax="20" aria-valuenow="13" aria-describedby="incidentHint">
+              <svg viewBox="0 0 320 170" aria-hidden="true">
+                <defs>
+                  <linearGradient id="incidentSpectrum">
+                    <stop stop-color="#25314b"/><stop offset=".24" stop-color="#638ba8"/>
+                    <stop offset=".5" stop-color="#bdd1cf"/><stop offset=".72" stop-color="#f1e4bb"/><stop offset="1" stop-color="#d98e39"/>
+                  </linearGradient>
+                </defs>
+                <path class="incidentBand" d="M 36.36 119.83 A 130 130 0 0 1 283.64 119.83" fill="none" stroke="url(#incidentSpectrum)" stroke-width="7"/>
+                <g id="incidentTicks"></g>
+                <line id="incidentPointer" x1="160" y1="160" x2="160" y2="7" stroke-linecap="round"/>
+                <circle cx="160" cy="160" r="8" fill="currentColor"/>
+                <circle cx="160" cy="160" r="4" fill="#dbb879"/>
+              </svg>
+            </div>
+            <div class="incidentFine">
+              <button type="button" id="incDown" aria-label="Decrease incident EV by 0.1">−</button>
+              <span id="incidentHint">Tap or drag the scale</span>
+              <button type="button" id="incUp" aria-label="Increase incident EV by 0.1">+</button>
+            </div>
           </div>
-          <div class="incident-readouts">
-            <div><span class="label">Incident EV</span><span class="value" id="incidentEvReadout">—</span></div>
-            <div><span class="label">≈ Lux</span><span class="value" id="incidentLuxReadout">—</span></div>
-            <button type="button" id="incidentClear">Use scene light instead</button>
+          <div id="incidentNote"></div>
+          <div class="incidentTabs">
+            <button type="button" id="incEVTab" aria-pressed="true" aria-controls="incEVForm">EV100</button>
+            <button type="button" id="incExpTab" aria-pressed="false" aria-controls="incExpForm">ISO / f / Shutter</button>
           </div>
-        </div>
-        <input type="hidden" id="incidentEvInput">
-        <input type="hidden" id="incidentLuxInput">
-        <div class="incident-descriptor-group">
-          <div class="incident-note" id="incidentNote">No incident reading is active.</div>
+          <form id="incEVForm">
+            <input id="incidentExactInput" type="number" aria-label="Incident EV100" min="-4" max="20" step="any" placeholder="Enter EV100" required>
+            <button type="submit" id="incidentUseExact">Use EV</button>
+          </form>
+          <form id="incExpForm" hidden>
+            <label>ISO<input id="incidentMeterISO" type="number" min="1" step="1" value="100" required></label>
+            <label>f-stop<input id="incidentMeterN" type="number" min="0.7" max="128" step="any" value="4" required></label>
+            <label>Shutter<input id="incidentMeterT" type="text" value="1/125" required></label>
+            <button type="submit" id="incidentUseExposure">Use meter exposure</button>
+          </form>
+          <div id="incidentError" role="alert"></div>
+          <button type="button" id="incidentClear" hidden>Return to scene light</button>
         </div>
       </div>
     </div>
@@ -1430,220 +1412,114 @@ function updateMeterSourceUI(){
     : fromPhone ? 'Phone meter (EV '+window.__phoneMeterEV.toFixed(1)+') for recommendations'
     : 'Scene estimate';
   line.classList.toggle('incident-active',usingIncident||fromPhone);
+  updateIncidentDial();
 }
-function updateIncidentNote(){
-  var note=document.getElementById('incidentNote');
-  if(!note) return;
-  var inc=incidentEV();
-  if(!(typeof inc === 'number' && isFinite(inc))){
-    note.textContent='No incident reading is active. Recommendations are using the scene-light estimate.';
-  }else{
-    var desc = INCIDENT_DESC[String(Math.round(inc))] || ('Incident EV '+inc.toFixed(1));
-    var diff = inc - ambientEV();
-    var diffText = Math.abs(diff) < 0.05 ? 'Matches the scene estimate.' : ('Difference from scene estimate: '+(diff>0?'+':'')+diff.toFixed(1)+' stops.');
-    note.textContent='Incident EV '+inc.toFixed(1)+' • '+desc+' • '+diffText;
-  }
-  updateMeterSourceUI();
-}
+function updateIncidentNote(){updateMeterSourceUI()}
 
-function incidentEvToAngle(ev){
-  var t=(ev-EV_MIN)/(EV_MAX-EV_MIN);
-  t=Math.max(0, Math.min(1,t));
-  return -135 + t*270; // sweep 270°
+const INC_MIN=-4, INC_MAX=20;
+function incidentPoint(ev,r){
+  const angle=(ev-8)*Math.PI/30;
+  return [160+Math.sin(angle)*r,160-Math.cos(angle)*r];
 }
-function updateIncidentDial(ev){
-  var dial=document.getElementById('incidentDial');
-  var pointer=document.getElementById('incidentPointer');
-  var evRead=document.getElementById('incidentEvReadout');
-  var luxRead=document.getElementById('incidentLuxReadout');
-  var descEl=document.getElementById('incidentDescLabel');
-  var has = (typeof ev === 'number') && isFinite(ev);
-  if(evRead) evRead.textContent = has?ev.toFixed(1):'—';
-  if(luxRead) luxRead.textContent = has?Math.round(evToLux(ev)):'—';
-  if(!dial || !pointer){ return; }
-  var base;
-  if(has){
-    base = Math.max(EV_MIN, Math.min(EV_MAX, ev));
-    pointer.style.transform='translate(-50%, -90%) rotate('+incidentEvToAngle(base)+'deg)';
-    var baseNorm=(base-EV_MIN)/(EV_MAX-EV_MIN);
-    var val;
-    if(base<=0){
-      // Map EV_MIN..0 to black..18% gray
-      var ratio=(base - EV_MIN)/(0 - EV_MIN);
-      val=Math.round(46 * ratio);
-    }else{
-      // Map 0..EV_MAX to 18% gray .. white
-      var ratio=(base - 0)/(EV_MAX - 0);
-      val=Math.round(46 + (255-46)*ratio);
-    }
-    val=Math.max(0, Math.min(255, val));
-    pointer.style.background='rgb('+val+','+val+','+val+')';
-  }else{
-    base = 0; // show 0 EV when not set
-    pointer.style.transform='translate(-50%, -90%) rotate(-90deg)';
-    pointer.style.background='rgb(46,46,46)';
-  }
-  pointer.style.border='1px solid rgba(0,0,0,0.6)';
-  pointer.style.boxShadow='0 0 0 1px rgba(255,255,255,0.6)';
-  if(has){
-    dial.classList.remove('incident-empty');
-    dial.setAttribute('aria-valuenow', base.toFixed(1));
-    dial.setAttribute('aria-valuetext', 'Incident EV '+base.toFixed(1));
-    if(descEl){
-      var desc=INCIDENT_DESC[String(Math.round(base))]||('Incident EV '+base.toFixed(1));
-      descEl.textContent=desc;
-    }
-  }else{
-    dial.classList.add('incident-empty');
-    dial.setAttribute('aria-valuenow', base.toFixed(1));
-    dial.setAttribute('aria-valuetext', 'No incident reading; ambient '+base.toFixed(1));
-    if(descEl){ descEl.textContent='—'; }
-  }
+function updateIncidentDial(){
+  const el=id=>document.getElementById(id);
+  const dial=el('incidentDial');
+  if(!dial)return;
+  const active=exposureMeterSource==='incident' && incidentEV()!==null;
+  const ev=active?incidentEV():ambientEV();
+  const [x,y]=incidentPoint(ev,126);
+  const hand=el('incidentPointer');
+  hand.setAttribute('x2',x);
+  hand.setAttribute('y2',y);
+  const source=active?'Incident':Number.isFinite(window.__phoneMeterEV)?'Phone':'Scene';
+  dial.setAttribute('aria-valuenow',ev.toFixed(1));
+  dial.setAttribute('aria-valuetext',source+' EV '+ev.toFixed(1));
+  el('incidentMode').textContent=source;
+  el('incidentEvReadout').textContent=ev.toFixed(1);
+  const lux=evToLux(ev);
+  el('incidentLuxReadout').textContent=lux.toLocaleString('en-US',{maximumFractionDigits:lux<1?2:lux<10?1:0});
+  el('incidentClear').hidden=!active;
+  const diff=ev-ambientEV();
+  el('incidentNote').textContent=active?
+    (Math.abs(diff)<.05?'Matches the scene reading.':Math.abs(diff).toFixed(1)+' EV '+(diff>0?'above':'below')+' the scene reading.'):
+    'Set the light falling on your subject.';
 }
-function setIncidentEV(ev, opts){
-  var evInput=document.getElementById('incidentEvInput');
-  var luxInput=document.getElementById('incidentLuxInput');
-  var exactInput=document.getElementById('incidentExactInput');
-  if(ev===null || !isFinite(ev)){
-    incidentEvStored = null;
-    exposureMeterSource='scene';
-    if(evInput) evInput.value='';
-    if(luxInput) luxInput.value='';
-    if(exactInput) exactInput.value='';
-  }else{
-    var clamped=Math.max(EV_MIN, Math.min(20, ev));
-    incidentEvStored = clamped;
-    exposureMeterSource='incident';
-    if(evInput) evInput.value=clamped.toFixed(1);
-    if(luxInput) luxInput.value=Math.round(evToLux(clamped));
-    if(exactInput && document.activeElement!==exactInput) exactInput.value=clamped.toFixed(1);
-  }
-  updateIncidentDial(incidentEvStored);
-  updateIncidentNote();
+function setIncidentEV(ev){
+  const active=Number.isFinite(ev);
+  incidentEvStored=active?Math.max(INC_MIN,Math.min(INC_MAX,ev)):null;
+  exposureMeterSource=active?'incident':'scene';
+  window.__phoneMeterEV=null;
+  document.getElementById('incidentError').textContent='';
+  document.getElementById('incidentExactInput').value=active?incidentEvStored.toFixed(1):'';
   updateMeterSourceUI();
-  if(!opts || !opts.skipRecalc){ recalc(); }
+  recalc();
 }
-function initIncidentExactEntry(){
-  var exact=document.getElementById('incidentExactInput');
-  var useExact=document.getElementById('incidentUseExact');
-  var iso=document.getElementById('incidentMeterISO');
-  var n=document.getElementById('incidentMeterN');
-  var t=document.getElementById('incidentMeterT');
-  var useExposure=document.getElementById('incidentUseExposure');
-  if(exact && exact.getAttribute('data-meter-init')!=='1'){
-    exact.setAttribute('data-meter-init','1');
-    exact.addEventListener('keydown',function(e){
-      if(e.key==='Enter' && useExact){ useExact.click(); e.preventDefault(); }
-    });
-  }
-  if(useExact && useExact.getAttribute('data-meter-init')!=='1'){
-    useExact.setAttribute('data-meter-init','1');
-    useExact.addEventListener('click',function(){
-      var ev=parseFloat(exact?.value);
-      if(!isFinite(ev)){ alert('Enter an incident EV, such as 12.3.'); return; }
-      setIncidentEV(ev);
-    });
-  }
-  if(useExposure && useExposure.getAttribute('data-meter-init')!=='1'){
-    useExposure.setAttribute('data-meter-init','1');
-    useExposure.addEventListener('click',function(){
-      var ISO=Math.max(1,parseFloat(iso?.value)||100);
-      var N=parseFloat(n?.value);
-      var T=parseShutterText(t?.value);
-      if(!(N>0) || !(T>0)){ alert('Enter a valid aperture and shutter, such as f/4 and 1/125.'); return; }
-      var ev=evFromExposure(N,T,ISO);
-      if(!isFinite(ev)){ alert('Could not calculate an EV from that meter reading.'); return; }
-      setIncidentEV(ev);
-    });
-  }
-}
-
 function initIncidentDial(){
-  initIncidentExactEntry();
-  var dial=document.getElementById('incidentDial');
-  var clearBtn=document.getElementById('incidentClear');
-  if(clearBtn && clearBtn.getAttribute('data-dial-init')!=='1'){
-    clearBtn.addEventListener('click', function(){ setIncidentEV(null); });
-    clearBtn.setAttribute('data-dial-init','1');
-  }
-  if(!dial || dial.getAttribute('data-dial-init')==='1') return;
-  dial.setAttribute('data-dial-init','1');
-  var pointer=document.getElementById('incidentPointer');
-  if(!pointer) return;
-  var dragging=false;
-  var dragStartY=0;
-  var dragStartEv=0;
-  var moved=false;
-  var sensitivity=0.02; // base sensitivity for small motions
-  function adjust(delta){
-    var current=incidentEV();
-    if(current===null) current=0;
-    setIncidentEV(current + delta);
-  }
-  function beginDrag(y){
-    dragging=true;
-    dragStartY=y;
-    dragStartEv=incidentEV();
-    if(dragStartEv===null) dragStartEv=0;
-    var rect=dial.getBoundingClientRect();
-    var ratio=(y-rect.top)/Math.max(1, rect.height);
-    dragStartEv = Math.max(EV_MIN, Math.min(EV_MAX, EV_MIN + ratio*(EV_MAX-EV_MIN)));
-    moved=false;
-  }
-  function moveDrag(y){
-    if(!dragging) return;
-    var delta = dragStartY - y;
-    if(Math.abs(delta) < 1) return;
-    moved=true;
-    var base = Math.abs(delta)*sensitivity;
-    var ev = dragStartEv + Math.sign(delta) * (base + 2*Math.pow(base, 1.5));
-    setIncidentEV(ev,{source:'drag'});
-  }
-  function endDrag(){
-    if(!dragging) return;
-    if(!moved){ setIncidentEV(null); }
-    dragging=false;
-  }
-  dial.addEventListener('pointerdown', function(e){
-    if(e.pointerType==='mouse' && e.button!==0) return;
-    if(e.isPrimary===false) return;
-    if(typeof dial.setPointerCapture==='function'){
-      try{ dial.setPointerCapture(e.pointerId); }catch(_e){}
+  const el=id=>document.getElementById(id),dial=el('incidentDial');
+  if(!dial||dial.dataset.ready)return;
+  dial.dataset.ready='1';
+  const ticks=[];
+  for(let v=INC_MIN;v<=INC_MAX;v+=.5){
+    const label=v%4===0;
+    const [x,y]=incidentPoint(v,122),[x2,y2]=incidentPoint(v,label?109:Number.isInteger(v)?115:120);
+    ticks.push('<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="currentColor" stroke-width="'+(label?2:1)+'"/>');
+    if(label){
+      const [tx,ty]=incidentPoint(v,146);
+      ticks.push('<text x="'+tx+'" y="'+(ty+5)+'" text-anchor="middle" fill="currentColor">'+v+'</text>');
     }
-    beginDrag(e.clientY);
-    moveDrag(e.clientY);
+  }
+  el('incidentTicks').innerHTML=ticks.join('');
+  function entry(exposure){
+    el('incEVForm').hidden=exposure;
+    el('incExpForm').hidden=!exposure;
+    el('incExpTab').setAttribute('aria-pressed',String(exposure));
+    el('incEVTab').setAttribute('aria-pressed',String(!exposure));
+    el('incidentError').textContent='';
+  }
+  el('incEVTab').onclick=()=>entry(false);
+  el('incExpTab').onclick=()=>entry(true);
+  el('incEVForm').onsubmit=e=>{
     e.preventDefault();
-  });
-  dial.addEventListener('pointermove', function(e){
-    if(!dragging) return;
-    moveDrag(e.clientY);
+    setIncidentEV(el('incidentExactInput').valueAsNumber);
+  };
+  el('incExpForm').onsubmit=e=>{
     e.preventDefault();
-  });
-  dial.addEventListener('pointerup', function(e){
-    if(typeof dial.releasePointerCapture==='function'){
-      try{ dial.releasePointerCapture(e.pointerId); }catch(_e){}
-    }
-    endDrag();
+    const ev=evFromExposure(+el('incidentMeterN').value,parseShutterText(el('incidentMeterT').value),+el('incidentMeterISO').value);
+    if(!Number.isFinite(ev)){el('incidentError').textContent='Enter a shutter time such as 1/125 or 0.5s.';return}
+    if(ev<INC_MIN||ev>INC_MAX){el('incidentError').textContent='Reading outside the −4 to 20 EV range.';return}
+    setIncidentEV(ev);
+  };
+  const adjust=delta=>setIncidentEV(Math.round((effectiveEV()+delta)*10)/10);
+  el('incDown').onclick=()=>adjust(-.1);
+  el('incUp').onclick=()=>adjust(.1);
+  el('incidentClear').onclick=()=>setIncidentEV(null);
+  let drag=null;
+  function point(e){
+    const svg=dial.querySelector('svg');
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const dx=p.x-160,dy=160-p.y;
+    if(Math.hypot(dx,dy)<26)return;
+    const value=8+Math.atan2(dx,Math.max(0,dy))*30/Math.PI;
+    setIncidentEV(Math.round(value*10)/10);
+  }
+  dial.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    drag=e.pointerId;
+    dial.setPointerCapture(drag);
+    point(e);e.preventDefault();
+  };
+  dial.onpointermove=e=>{if(e.pointerId===drag)point(e)};
+  dial.onpointerup=dial.onpointercancel=dial.onlostpointercapture=e=>{if(e.pointerId===drag)drag=null};
+  dial.onkeydown=e=>{
+    const step=e.shiftKey ? .5 : .1;
+    const steps={ArrowLeft:-step,ArrowDown:-step,ArrowRight:step,ArrowUp:step,PageDown:-1,PageUp:1};
+    if(e.key==='Home')setIncidentEV(INC_MIN);
+    else if(e.key==='End')setIncidentEV(INC_MAX);
+    else if(Object.hasOwn(steps,e.key))adjust(steps[e.key]);
+    else return;
     e.preventDefault();
-  });
-  dial.addEventListener('pointercancel', function(e){
-    if(typeof dial.releasePointerCapture==='function'){
-      try{ dial.releasePointerCapture(e.pointerId); }catch(_e){}
-    }
-    endDrag();
-  });
-  // Scroll wheel intentionally ignored to avoid accidental changes
-  dial.addEventListener('keydown', function(e){
-    var step=e.shiftKey?0.5:0.1;
-    if(e.key==='ArrowLeft' || e.key==='ArrowDown'){ adjust(-step); e.preventDefault(); }
-    else if(e.key==='ArrowRight' || e.key==='ArrowUp'){ adjust(step); e.preventDefault(); }
-    else if(e.key==='PageDown'){ adjust(-1); e.preventDefault(); }
-    else if(e.key==='PageUp'){ adjust(1); e.preventDefault(); }
-    else if(e.key==='Home'){ setIncidentEV(EV_MIN); e.preventDefault(); }
-    else if(e.key==='End'){ setIncidentEV(EV_MAX); e.preventDefault(); }
-  });
-  updateIncidentDial(incidentEV());
-  updateIncidentNote();
+  };
+  updateIncidentDial();
 }
 
 // New EV ticks builder and interactions (no geometry coupling)
@@ -1775,30 +1651,6 @@ var EV_DESC = {
   "14":"Hazy or weak direct sun",
   "15":"Bright direct sun",
   "16":"Bright sun on snow or sand"
-};
-
-var INCIDENT_DESC = {
-  "-4":"Starlight-level illumination on subject",
-  "-3":"Very dark night illumination on subject",
-  "-2":"Moonlight on subject",
-  "-1":"Very dim candlelight on subject",
-  "0":"Candlelight on subject",
-  "1":"Very low light on subject",
-  "2":"Very dim indoor light on subject",
-  "3":"Dim indoor light on subject",
-  "4":"Dim home light on subject",
-  "5":"Typical home light on subject",
-  "6":"Bright home light on subject",
-  "7":"Office / bright indoor light on subject",
-  "8":"Very bright indoor / stage light on subject",
-  "9":"Dusk-level light on subject",
-  "10":"Heavy overcast / deep shade on subject",
-  "11":"Overcast / shade light on subject",
-  "12":"Open-shade light on subject",
-  "13":"Cloudy-bright daylight on subject",
-  "14":"Hazy direct sun on subject",
-  "15":"Bright direct sun on subject",
-  "16":"Very bright sun / snow-sand illumination"
 };
 
 // ...
@@ -3041,7 +2893,6 @@ function initApp(){
   })();
   updateCISummary();
   showEVBadge(EV_DEFAULT); updateEvDescriptor(EV_DEFAULT);
-  updateIncidentDial(incidentEV());
   updateIncidentNote();
   setupHeaderRecommendation();
   (function(){
@@ -3234,6 +3085,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=513"></script>
+<script src="field.js?v=514"></script>
 </body>
 </html>

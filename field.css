@@ -192,3 +192,35 @@ header #openShare{display:grid;place-items:center}
 @media(max-width:340px){header h1{font-size:16px}header h1:before{display:none}body header .icon-btn{width:32px!important}}
 #meterOffset{line-height:16px}
 #stopNote{display:block;color:var(--dial);opacity:.8;font:italic 12px/15px Arial,sans-serif}
+
+/* Incident light meter */
+#advancedDrawer.more-tools-v445 #mtIncident .mt-body{padding:0 0 14px}
+#mtIncident .mt-help{display:none}
+.incidentBody{max-width:390px;margin:auto;display:grid;gap:10px}
+.incidentCase{background:var(--ink);color:var(--dial);border-radius:9px;padding:12px;box-shadow:inset 0 1px #ffffff30,0 2px 1px #0004}
+.incidentLCD,.incidentFine{display:flex;justify-content:space-between;align-items:center}
+.incidentLCD{padding:0 5px 9px;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:1px}
+.incidentLCD>div:last-child{text-align:right}
+.incidentLCD strong{display:block;font:600 22px var(--mono);letter-spacing:-1px;margin-top:3px}
+#incidentMode{color:#e5bd7c}
+#incidentDial{background:linear-gradient(#e4dbca,#fff8e9);color:#36342d;border-radius:5px;box-shadow:inset 0 2px 4px #0005;cursor:crosshair}
+#incidentDial:focus-visible{outline:2px solid var(--pointer);outline-offset:2px}
+#incidentDial svg{display:block;width:100%;height:auto;pointer-events:none;padding:6px 0 3px}
+#incidentTicks text{font:600 15px var(--mono)}
+#incidentPointer{stroke:#bb391f;stroke-width:3;paint-order:stroke}
+.incidentFine{margin-top:10px;font:12px Arial,sans-serif}
+.incidentFine button{width:44px;background:transparent;color:var(--dial);border-color:#ffffff45;font:20px var(--mono);padding:3px}
+#incidentNote{font-size:13px;color:var(--muted);text-align:center}
+.incidentTabs,#incEVForm,#incExpForm{display:grid;gap:7px;grid-template-columns:minmax(0,1fr) auto}
+.incidentTabs{grid-template-columns:1fr 1.5fr;background:var(--chipBg);padding:3px;border-radius:6px;gap:2px}
+.incidentTabs button{background:none;box-shadow:none;border:none;color:var(--muted);font-size:13px}
+.incidentTabs [aria-pressed=true],#incidentUseExposure,#incidentUseExact{background:var(--ink);color:var(--dial)}
+#incExpForm{grid-template-columns:1fr 1fr 1.3fr}
+#incExpForm label{min-width:0;font:12px var(--mono);margin:0}
+#incExpForm input{padding:5px;margin-top:4px}
+#incidentUseExposure{grid-column:1/-1}
+#incidentError{font-size:13px;color:var(--accent)}
+#incidentError:empty{display:none}
+.redLight #incidentDial{background:var(--card);color:var(--text)}
+.redLight .incidentBand{stroke:#a63925}
+.redLight #incidentPointer{stroke:#ff8268}

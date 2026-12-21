@@ -114,7 +114,7 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <button id="locate">Use my location</button><p id="sun"></p>
 <div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></details>
 <details><summary>Exposure history</summary><button id="remember">Save this exposure</button><div id="past"></div></details>
-<details><summary>Preferences</summary><label>Distance units<select id="units"><option value="m">Metric</option><option value="ft">Feet</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
+<details><summary>Preferences</summary><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
 </div>`);
 $('creativeCard').insertAdjacentHTML('afterend','<div id="shortcuts" class="pair"><button id="previous">Previous</button><button id="fastLog">Save exposure</button></div>');
 $('advancedToggle').remove();
@@ -330,21 +330,23 @@ function night(enabled){document.documentElement.classList.toggle('redLight',ena
 on('night',()=>night(!document.documentElement.classList.contains('redLight')));
 function units(feet){
  for(const id of ['mtDofDistance','mtMotionDistance']){
-   const el=$(id),scale=feet?.3048:1;
-   if(el.dataset.unit&&el.dataset.unit!==val('units'))el.value=+(+el.value*(feet?1/.3048:.3048)).toFixed(3);
+   const el=$(id),scale=feet ? .3048 : 1;
+   if(!el.dataset.unit&&feet)el.value=id==='mtDofDistance'?10:30;
+   if(el.dataset.unit&&el.value&&el.dataset.unit!==val('units'))el.value=+(+el.value*(feet?1/.3048:.3048)).toFixed(3);
    el.dataset.unit=val('units');el.step='any';el.min=.1/scale;
    el.parentElement.firstChild.textContent=(id==='mtDofDistance'?'Focus':'Subject')+' distance ('+val('units')+')';
  }
 }
-$('units').onchange=()=>{units(val('units')==='ft');recalc()};
-const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoFloor','isoCeiling','floorTime','units','mtDofFormat'];
+$('units').value=read('distanceUnits','ft');
+$('units').onchange=()=>{save('distanceUnits',val('units'));units(val('units')==='ft');recalc()};
+const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoFloor','isoCeiling','floorTime','mtDofFormat'];
 const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
 function settings(){
  return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',
    intent:segments.map(k=>$(k).querySelector('.active')?.dataset.val),tripod:$('ciTripod2').checked,pan:$('ciPanning2').checked,
    night:document.documentElement.classList.contains('redLight'),advanced:!$('fieldBook').hidden};
 }
-function snapshot(){return {...window.fieldExposure,ev:effectiveEV(),date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
+function snapshot(){return {...window.fieldExposure,ev:effectiveEV(),source:exposureMeterSource,date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
 function assign(k,v){if(v==null||v==='__custom__')return;const e=$(k);if(e.options&&![...e.options].some(o=>o.value===String(v)))return;e.value=v}
 function restore(s){
  restoring=true;mode='P';shift=thirds=0;
@@ -364,7 +366,7 @@ function recall(x){
  const before=snapshot();
  restore({...x.setup,manual:true,quickISO:x.iso});
  exposureMeterSource='scene';window.__phoneMeterEV=null;
- setEvControlValue(x.ev,'api');updateMeterSourceUI();
+ if(x.source==='incident'||x.ev>16)setIncidentEV(x.ev);else setEvControlValue(x.ev,'api');updateMeterSourceUI();
  $('ap').value=near(apertures,x.N);$('time').value=near(times,x.t);changeMode('M');
  prior=before;$('previous').disabled=false;window.scrollTo(0,0);
 }
@@ -544,11 +546,15 @@ for(const id of ['day','latitude','longitude'])$(id).oninput=sun;
 for(const id of ['crop','starLens'])$(id).oninput=stars;
 book();historyList();sun();
 const saved=read('settings',null);
-if(saved)restore(saved);else{view(false);units(false);recalc()}
+if(saved)restore(saved);else{view(false);units(val('units')==='ft');recalc()}
 // Keep the scene slider in sync when changing between a phone and incident meter.
-for(const type of ['pointerdown','keydown'])$('evCtrl').addEventListener(type,()=>{
- exposureMeterSource='scene';updateMeterSourceUI();
-},true);
+function selectScene(){
+ exposureMeterSource='scene';
+ $('incidentExactInput').value='';
+ updateMeterSourceUI();
+}
+for(const type of ['pointerdown','keydown'])$('evCtrl').addEventListener(type,selectScene,true);
+for(const id of ['evInput','luxInput'])$(id).addEventListener('input',selectScene,true);
 let pending;
 function persist(){if(!restoring)save('settings',settings())}
 for(const type of ['change','click','input'])document.addEventListener(type,()=>{clearTimeout(pending);pending=setTimeout(persist,150)});
