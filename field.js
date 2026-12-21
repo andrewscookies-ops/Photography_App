@@ -285,7 +285,7 @@ watchDials.observe($('dials'));
 window.addEventListener('scroll',syncLightAccess,{passive:true});
 window.addEventListener('pageshow',event=>{
   if(!event.persisted){
-    for(const panel of wrap.querySelectorAll('details[open]'))panel.open=false;
+    for(const panel of wrap.querySelectorAll('details[open]:not(#previewPanel)'))panel.open=false;
     window.scrollTo(0,0);
   }
   pinMeter();
