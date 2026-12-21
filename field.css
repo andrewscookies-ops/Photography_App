@@ -65,7 +65,7 @@ a{color:var(--accent)}
 /* A recessed strip under the engraved divisions. */
 #evCtrl{background:none;border:0;height:62px;margin:5px 0 0;cursor:ew-resize}
 #evCtrl .ev-track{
-  top:15px;height:12px;border-radius:1px;
+  top:17px;height:17px;border-radius:5px;
   background:linear-gradient(90deg,#25314b,#405d7a 19%,#779db3 39%,#bdd1cf 56%,#f1e4bb 74%,#eab461 91%,#d98e39);
   box-shadow:inset 0 2px 3px #211d1745,inset 0 0 0 1px #20180e30,0 1px #fff6
 }
@@ -73,7 +73,7 @@ a{color:var(--accent)}
 #evCtrl .tick{background:var(--text);height:7px;opacity:.68}
 #evCtrl .tick.major{height:13px;width:1px;opacity:1}
 #evCtrl .tick:nth-child(8n+1){height:16px;width:2px}
-#evCtrl .ev-handle{background:#bc4128;border:2px solid var(--dial);border-radius:2px;width:14px;height:28px;box-sizing:border-box;top:15px;box-shadow:0 1px 2px #21170966}
+#evCtrl .ev-handle{background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:12px;height:28px;box-sizing:border-box;top:17px;box-shadow:0 1px 2px #21170966}
 #evCtrl .marks{position:absolute;left:4px;right:4px;bottom:6px;margin:0}
 #lightCard .section-header:after{content:"Drag to match the light";float:right;font:normal 12px Arial,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
 .redLight #evCtrl .ev-track{background:linear-gradient(90deg,#2c0705,#8d2218,#ff6b50);box-shadow:inset 0 0 0 1px #ac4834}
@@ -239,10 +239,10 @@ body header{backdrop-filter:none;-webkit-backdrop-filter:none}
 #topAdjust{position:fixed;inset:auto 0 0;background:var(--ink);padding:6px max(14px,calc(50% - 318px)) calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 6px #0002;border-top:1px solid #ffffff21}
 #topSource{font:12px var(--mono);color:var(--dial);margin:0;white-space:nowrap}
 #topSlider{appearance:none;-webkit-appearance:none;cursor:ew-resize;flex:1;height:44px;border:0;margin:0;padding:0 4px;background:transparent;touch-action:pan-y;--spectrum:linear-gradient(90deg,#354569,#779db3,#bdd1cf,#f1e4bb,#d98e39)}
-#topSlider::-webkit-slider-runnable-track{height:12px;background:var(--spectrum);border-radius:1px}
-#topSlider::-moz-range-track{height:12px;background:var(--spectrum);border-radius:1px}
-#topSlider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#bc4128;border:2px solid var(--dial);border-radius:2px;width:14px;height:28px;margin-top:-8px}
-#topSlider::-moz-range-thumb{background:#bc4128;border:2px solid var(--dial);border-radius:2px;width:10px;height:24px}
+#topSlider::-webkit-slider-runnable-track{height:17px;background:var(--spectrum);border-radius:5px;box-shadow:inset 0 2px 3px #211d1745,inset 0 0 0 1px #20180e30,0 1px #fff6}
+#topSlider::-moz-range-track{height:17px;background:var(--spectrum);border-radius:5px;box-shadow:inset 0 2px 3px #211d1745,inset 0 0 0 1px #20180e30,0 1px #fff6}
+#topSlider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:12px;height:28px;margin-top:-5.5px}
+#topSlider::-moz-range-thumb{background:#bc4128;border:2px solid var(--dial);box-sizing:border-box;border-radius:4px;width:12px;height:28px}
 .redLight #topMeter,.redLight #topValue{color:var(--dial);background:var(--ink)}
 .redLight #topSlider{--spectrum:linear-gradient(90deg,#461109,#f7553c)}
 @media(max-width:375px){#topMeter{font-size:12px;padding-inline:9px}}
