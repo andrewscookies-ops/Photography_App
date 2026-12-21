@@ -73,7 +73,7 @@ syncPanels();
 $('creativeToggle').setAttribute('aria-controls','creativeCard');
 $('creativeToggle').setAttribute('aria-expanded','false');
 $('autoISOHint').setAttribute('aria-live','polite');
-add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48" placeholder="Weekend kit"></label></div>
+add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48"></label></div>
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
 $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div id="fieldBook" class="card fieldGroup">
@@ -430,7 +430,13 @@ on('kitSave',()=>{
 });
 $('kits').onchange=()=>{if(val('kits')){const k=kits[val('kits')];restore(k.setup);$('kitName').value=k.name;set('kitInfo','Loaded '+k.name)}};
 on('kitDelete',()=>{if(val('kits')&&confirm('Remove this saved kit?')){kits.splice(+val('kits'),1);save('kits',kits);kitList();set('kitInfo','Kit removed.')}});
-on('gearReset',()=>{thirds=0;changeMode('P')});
+on('gearReset',()=>{
+ $('kits').value='';
+ $('kitName').value='';
+ set('kitInfo','');
+ thirds=0;
+ changeMode('P');
+});
 $('captureMode').addEventListener('change',()=>{$('isoPanel').hidden=true;changeMode('P')});
 let history=read('history',[]);
 function historyList(){
