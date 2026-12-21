@@ -577,7 +577,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Photography Exposure App</b><br>
-      Version 5.0.0 — December 2026<br><br>
+      Version 5.0.1 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -1068,7 +1068,21 @@ function saveUserStore(obj){
 async function downloadUpdatedHTML(){
   try{
     var store=loadUserStore(); saveUserStore(store);
-    var html='<!doctype html>\n'+document.documentElement.outerHTML;
+    // Use the uninitialized shell. Never serialize a loaded roll, location or reference photo.
+    const readAsset=async path=>{
+      const res=await fetch(path);
+      if(!res.ok)throw Error('Could not load '+path);
+      return res.text();
+    };
+    const clean=new DOMParser().parseFromString(await readAsset('index.html'),'text/html');
+    clean.getElementById('embeddedUserData').textContent=JSON.stringify(store).replaceAll('<','\\u003c');
+    await Promise.all([...clean.querySelectorAll('script[src],link[rel=stylesheet]')].map(async node=>{
+      const js=node.tagName==='SCRIPT';
+      const inline=clean.createElement(js?'script':'style');
+      inline.textContent=(await readAsset(node.getAttribute(js?'src':'href'))).replace(/<\/script/gi,'<\\/script');
+      node.replaceWith(inline);
+    }));
+    var html='<!doctype html>'+clean.documentElement.outerHTML;
     var blob=new Blob([html],{type:'text/html'});
     var a=document.createElement('a');
     var ts=new Date().toISOString().replace(/[:.]/g,'-');
@@ -3244,7 +3258,7 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
   });
 })();
 </script>
-<script src="auto-iso-v443.js?v=500"></script>
+<script src="auto-iso-v443.js?v=501"></script>
 <script src="exposure-priority-v442.js?v=500"></script>
 <script src="more-tools-v445.js?v=500"></script>
 <script id="shareAppQrLibrary" src="vendor/qrcodejs.js"></script>
@@ -3332,6 +3346,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=500"></script>
+<script src="field.js?v=501"></script>
 </body>
 </html>

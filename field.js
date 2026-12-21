@@ -31,7 +31,9 @@ wrap.insertAdjacentHTML('afterbegin',`
 </section>
 <div id="isoPanel" class="card" hidden></div>`);
 $('isoPanel').append($('quickISOGroup'));
-add('isoPanel',`<div class="pair"><label>Auto ISO ceiling<select id="isoCeiling"></select></label><label>Slowest Auto shutter<select id="floorTime"></select></label></div>`);
+add('isoPanel',`<div class="pair"><label>Auto ISO minimum<select id="isoFloor"></select></label><label>Auto ISO ceiling<select id="isoCeiling"></select></label><label>Slowest Auto shutter<select id="floorTime"></select></label></div>`);
+fill('isoFloor',[25,50,64,100,125,160,200,400,800,1600].map(n=>[n,n]));
+$('isoFloor').value=100;
 fill('isoCeiling',[100,200,400,800,1600,3200,6400,12800,25600,51200].map(n=>[n,n]));
 $('isoCeiling').value=51200;
 fill('floorTime',[[0,'Automatic'],...[15,30,60,125,250,500,1000,2000,4000].map(n=>[n,'1/'+n])]);
@@ -42,6 +44,7 @@ $('evCtrl').after($('evDescriptor'));
 $('calBtn').textContent='Enter reading';
 document.querySelector('.phone-meter-launch').append($('calBtn'));
 const gearBtn=document.querySelector('.dashboard-actions button');
+$('autoISOHint').setAttribute('aria-live','polite');
 add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48" placeholder="Weekend kit"></label></div>
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
 $('advancedToggle').insertAdjacentHTML('beforebegin',`
@@ -219,7 +222,9 @@ $('dials').ontouchend=e=>{
  const dx=e.changedTouches[0].clientX-touch.clientX;
  if(mode==='P'&&Math.abs(dx)>48&&Math.abs(e.changedTouches[0].clientY-touch.clientY)<32){shift+=Math.sign(dx);recalc()}
 };
-for(const id of ['floorTime','isoCeiling','mtBracketParam'])$(id).addEventListener('change',()=>recalc());
+$('isoFloor').onchange=()=>{if(+val('isoFloor')>+val('isoCeiling'))$('isoCeiling').value=val('isoFloor');recalc()};
+$('isoCeiling').onchange=()=>{if(+val('isoFloor')>+val('isoCeiling'))$('isoFloor').value=val('isoCeiling');recalc()};
+for(const id of ['floorTime','mtBracketParam'])$(id).addEventListener('change',()=>recalc());
 function view(advanced){
  document.body.classList.toggle('quickView',!advanced);
  $('quick').setAttribute('aria-pressed',!advanced);$('expert').setAttribute('aria-pressed',advanced);
@@ -237,7 +242,7 @@ function units(feet){
  }
 }
 $('units').onchange=()=>{units(val('units')==='ft');recalc()};
-const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoCeiling','floorTime','units','mtDofFormat'];
+const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoFloor','isoCeiling','floorTime','units','mtDofFormat'];
 const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
 function settings(){
  return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',

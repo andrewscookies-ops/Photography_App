@@ -78,7 +78,7 @@
     var raw=100*N*N/(Math.pow(2,ev)*Math.max(t,1/32000));
     raw*=Math.pow(2,(ci.grain-0.5)*1.33);
     var lo=(c&&c.iso_min)||AUTO_STEPS[0],hi=(c&&c.iso_max)||AUTO_STEPS[AUTO_STEPS.length-1];
-    lo=clamp(lo,AUTO_STEPS[0],AUTO_STEPS[AUTO_STEPS.length-1]);
+    lo=clamp(Math.max(lo,Number(document.getElementById("isoFloor")?.value)||25),AUTO_STEPS[0],AUTO_STEPS[AUTO_STEPS.length-1]);
     hi=clamp(Math.min(hi,Number(document.getElementById("isoCeiling")?.value)||51200),lo,AUTO_STEPS[AUTO_STEPS.length-1]);
     var clipped=raw<lo?'low':(raw>hi?'high':'');
     var iso=snapISO(clamp(raw,lo,hi));
