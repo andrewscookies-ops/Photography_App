@@ -19,7 +19,7 @@ wrap.insertAdjacentHTML('afterbegin',`
   <button title="Program" aria-label="Program" data-mode="P">P</button><button title="Aperture priority" aria-label="Aperture priority" data-mode="A">A</button><button title="Shutter priority" aria-label="Shutter priority" data-mode="S">S</button><button title="Manual" aria-label="Manual" data-mode="M">M</button>
   </div><span id="modeName"></span></div>
   <div id="dials" class="trio">
-    <button id="sensitivity"><small id="isoLabel">ISO</small><b id="isoReading"></b></button>
+    <button id="sensitivity" aria-controls="isoPanel" aria-expanded="false"><small id="isoLabel">ISO</small><b id="isoReading"></b></button>
     <label><small id="apLabel">Aperture</small><select id="ap" aria-label="Aperture"></select></label>
     <label><small id="timeLabel">Shutter</small><select id="time" aria-label="Shutter speed"></select></label>
   </div>
@@ -28,7 +28,11 @@ wrap.insertAdjacentHTML('afterbegin',`
   <div class="rail"><div id="meterOffset"><span id="deviation"></span><small id="stopNote" hidden>Between stops</small></div><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
   <div id="gearSummary"><span id="gearLine"></span></div><div id="panelActions"></div>
 </section>
-<div id="isoPanel" class="card" hidden></div>`);
+<div id="isoPanel" class="card" hidden>
+  <div class="rail isoHeading"><span class="section-header">ISO settings</span>
+    <button id="isoClose" type="button" class="icon-btn" aria-label="Close ISO settings">✕</button>
+  </div>
+</div>`);
 $('isoPanel').append($('quickISOGroup'));
 add('isoPanel',`<div class="pair"><label>Auto ISO minimum<select id="isoFloor"></select></label><label>Auto ISO ceiling<select id="isoCeiling"></select></label><label>Slowest Auto shutter<select id="floorTime"></select></label></div>`);
 fill('isoFloor',[25,50,64,100,125,160,200,400,800,1600].map(n=>[n,n]));
@@ -66,7 +70,7 @@ for(const [trigger,panel] of panels){
   $(trigger).addEventListener('click',event=>{
     event.preventDefault();
     openPanel=openPanel===panel?null:panel;
-    $('isoPanel').hidden=true;
+    showISO(false);
     syncPanels();
   });
 }
@@ -349,9 +353,19 @@ for(const b of $('modes').children)b.onclick=()=>changeMode(b.dataset.mode);
 $('ap').onchange=()=>changeMode('SM'.includes(mode)?'M':'A');
 $('time').onchange=()=>changeMode('AM'.includes(mode)?'M':'S');
 for(const [id,n] of [['darker',-1],['zero',0],['lighter',1]])on(id,()=>{thirds=n?Math.max(-9,Math.min(9,thirds+n)):0;shift=0;recalc()});
+function showISO(open){
+ $('isoPanel').hidden=!open;
+ $('sensitivity').setAttribute('aria-expanded',String(open));
+}
+function closeISO(){
+ showISO(false);
+ $('sensitivity').focus({preventScroll:true});
+}
+on('isoClose',closeISO);
+$('isoPanel').addEventListener('keydown',e=>{if(e.key==='Escape')closeISO()});
 on('sensitivity',()=>{
  if(currentCaptureMode()==='film'){if(!$('gearCard').offsetHeight)gearBtn.click();$('isoSelect').scrollIntoView({block:'center'});return}
- $('isoPanel').hidden=!$('isoPanel').hidden;
+ showISO($('isoPanel').hidden);
  if(!$('isoPanel').hidden){openPanel=null;syncPanels()}
 });
 let touch;
@@ -521,7 +535,7 @@ function restore(s){
  assign('quickISO',s.quickISO);
  segments.forEach((k,i)=>$(k).querySelector('[data-val="'+s.intent?.[i]+'"]')?.click());
  $('ciTripod2').checked=!!s.tripod;$('ciPanning2').checked=!!s.pan;updateCISummary();
- units(val('units')==='ft');night(!!s.night);view(!!s.advanced);$('isoPanel').hidden=true;
+ units(val('units')==='ft');night(!!s.night);view(!!s.advanced);showISO(false);
  lastGear='';restoring=false;recalc();
 }
 function recall(x){
@@ -553,7 +567,7 @@ on('gearReset',()=>{
  thirds=0;
  changeMode('P');
 });
-$('captureMode').addEventListener('change',()=>{$('isoPanel').hidden=true;changeMode('P')});
+$('captureMode').addEventListener('change',()=>{showISO(false);changeMode('P')});
 let history=read('history',[]);
 function historyList(){
  $('past').replaceChildren();
