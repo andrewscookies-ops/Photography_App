@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photography App</title>
+<title>Meter Pro</title>
 <meta name="theme-color" content="#262623">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Photography App">
-<link rel="manifest" href="manifest.webmanifest?v=505">
+<meta name="apple-mobile-web-app-title" content="Meter Pro">
+<link rel="manifest" href="manifest.webmanifest?v=513">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=505">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=505">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png?v=505">
@@ -445,10 +445,10 @@
 </head>
 <body>
 <header>
-  <h1>Photography App</h1>
+  <h1>Meter Pro</h1>
   <div id="headerRecommendation" class="header-recommendation" role="status" aria-live="polite"></div>
   <div style="position:relative;display:flex;gap:8px;align-items:center">
-    <button id="openShare" type="button" class="icon-btn" aria-label="Share Photography App" title="Share Photography App" aria-haspopup="dialog">
+    <button id="openShare" type="button" class="icon-btn" aria-label="Share Meter Pro" title="Share Meter Pro" aria-haspopup="dialog">
       <svg viewBox="0 0 21 21" width="21" height="21" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" d="M1 1h8v8H1zM3 3v4h4V3zM12 1h8v8h-8zM14 3v4h4V3zM1 12h8v8H1zM3 14v4h4v-4z"/>
         <path d="M4 4h2v2H4zM15 4h2v2h-2zM4 15h2v2H4zM11 11h4v2h-2v3h-2zM17 11h3v4h-2v-2h-1zM15 15h2v3h-2zM11 18h3v2h-3zM18 17h2v3h-2z"/>
@@ -469,9 +469,9 @@
   </div>
 </header>
 <dialog id="appShare" aria-labelledby="appShareTitle">
-  <div class="rail"><h2 id="appShareTitle">Share Photography App</h2><button id="closeShare" aria-label="Close sharing" autofocus>×</button></div>
+  <div class="rail"><h2 id="appShareTitle">Share Meter Pro</h2><button id="closeShare" aria-label="Close sharing" autofocus>×</button></div>
   <p>Scan with a phone camera to open the app.</p>
-  <img id="shareQR" src="data:image/png;base64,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" alt="QR code for Photography App">
+  <img id="shareQR" src="data:image/png;base64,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" alt="QR code for Meter Pro">
   <a id="shareLink" href="https://andrewscookies-ops.github.io/Photography_App/">andrewscookies-ops.github.io/Photography_App/</a>
   <div class="pair"><button id="nativeShare">Share link</button><button id="copyShare">Copy link</button></div>
   <div id="shareStatus" role="status"></div>
@@ -534,11 +534,11 @@
 <div id="installHelpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle" style="display:none;">
   <div class="modal-content" style="max-width:500px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
-      <div id="installHelpTitle" style="font-weight:650">Install Photography App</div>
+      <div id="installHelpTitle" style="font-weight:650">Install Meter Pro</div>
       <button id="installHelpClose" class="icon-btn" style="width:auto" aria-label="Close install help">✕</button>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <img src="apple-touch-icon.png?v=505" alt="Photography App icon" width="72" height="72" style="border-radius:16px;flex:0 0 auto">
+      <img src="apple-touch-icon.png?v=505" alt="Meter Pro icon" width="72" height="72" style="border-radius:16px;flex:0 0 auto">
       <div class="sub" style="font-size:13px;line-height:1.45;margin:0">Save the app to your Home Screen to launch it like an app. The Pentax K1000 icon shown here is the Home Screen icon.</div>
     </div>
     <div style="font-size:14px;line-height:1.55">
@@ -568,8 +568,8 @@
       <button id="aboutClose" class="icon-btn" style="width:auto" aria-label="Close About">✕</button>
     </div>
     <div style="font-size:15px;line-height:1.6">
-      <b>Photography Exposure App</b><br>
-      Version 5.0.12 — December 2026<br><br>
+      <b>Meter Pro</b><br>
+      Version 5.0.13 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -1048,7 +1048,7 @@ async function downloadUpdatedHTML(){
     var blob=new Blob([html],{type:'text/html'});
     var a=document.createElement('a');
     var ts=new Date().toISOString().replace(/[:.]/g,'-');
-    a.download='Photography_App_custom_'+ts+'.html';
+    a.download='Meter_Pro_custom_'+ts+'.html';
     a.href=URL.createObjectURL(blob);
     document.body.appendChild(a); a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},0);
@@ -3234,6 +3234,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=512"></script>
+<script src="field.js?v=513"></script>
 </body>
 </html>

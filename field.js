@@ -1,4 +1,4 @@
-/* Photography App • field controls */
+/* Meter Pro • field controls */
 document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const $=id=>document.getElementById(id), val=id=>$(id).value;
@@ -579,7 +579,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
  });
  dialog.addEventListener('close',()=>open.focus({preventScroll:true}));
  share.onclick=async()=>{
-   try{await navigator.share({title:'Photography App',url:link.href})}
+   try{await navigator.share({title:'Meter Pro',url:link.href})}
    catch(e){if(e.name!=='AbortError')status.textContent='Sharing unavailable. Use Copy link.'}
  };
  document.getElementById('copyShare').onclick=async()=>{

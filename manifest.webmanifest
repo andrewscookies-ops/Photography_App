@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Photography App",
-  "short_name": "Photography",
+  "name": "Meter Pro",
+  "short_name": "Meter Pro",
   "description": "A fast photography exposure and creative-intent companion.",
   "start_url": "./",
   "scope": "./",
