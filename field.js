@@ -167,28 +167,33 @@ window.fieldBracket=(r,span,step,param)=>{
 };
 // The compact readout is outside document flow so scrolling cannot shift its trigger.
 const topMeter=$('topMeter'),topSlider=$('topSlider');
-const mainHandle=$('evCtrl').querySelector('.ev-handle');
-let watchHandle;
+const mainTrack=$('evCtrl').querySelector('.ev-track'),pinnedTrack=$('topAdjust');
+let pinLine=0,watchTrack;
 function syncLightAccess(){
-  // Wait for the entire handle to pass behind the pinned settings.
-  $('topAdjust').hidden=topMeter.hidden ||
-    mainHandle.getBoundingClientRect().bottom>topMeter.getBoundingClientRect().bottom;
+  const pin=!topMeter.hidden&&mainTrack.getBoundingClientRect().top<=pinLine;
+  if(pinnedTrack.hidden===pin){
+    pinnedTrack.hidden=!pin;
+    $('evCtrl').style.visibility=pin?'hidden':'';
+  }
 }
 function pinMeter(){
   const hide=$('dials').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom;
-  if(hide!==topMeter.hidden){
-    topMeter.hidden=hide;
-    watchHandle?.disconnect();
-    if(!hide){
-      const edge=topMeter.getBoundingClientRect().bottom;
-      watchHandle=new IntersectionObserver(syncLightAccess,{rootMargin:'-'+edge+'px 0px 0px 0px',threshold:[0,0.01]});
-      watchHandle.observe(mainHandle);
-    }
+  topMeter.hidden=hide;
+  watchTrack?.disconnect();
+  if(!hide){
+    // Swap at the same track center. The native 12px thumb travels 6px
+    // inside each end of its track, unlike the centered main handle.
+    const track=mainTrack.getBoundingClientRect(),bar=topMeter.getBoundingClientRect();
+    pinLine=bar.bottom+(44-track.height)/2;
+    topMeter.style.setProperty('--track-inset',(track.left-bar.left-6)+'px');
+    watchTrack=new IntersectionObserver(syncLightAccess,{rootMargin:'-'+Math.floor(pinLine)+'px 0px 0px 0px',threshold:[0,1]});
+    watchTrack.observe(mainTrack);
   }
   syncLightAccess();
 }
 const watchDials=new IntersectionObserver(pinMeter,{rootMargin:'-54px 0px 0px 0px',threshold:[0,0.01]});
 watchDials.observe($('dials'));
+window.addEventListener('scroll',syncLightAccess,{passive:true});
 window.addEventListener('pageshow',pinMeter);
 window.addEventListener('resize',pinMeter);
 topSlider.addEventListener('input',()=>{
