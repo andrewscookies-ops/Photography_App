@@ -414,11 +414,21 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=514">
+<link rel="stylesheet" href="field.css?v=515">
 </head>
 <body>
 <header>
   <h1>Meter Pro</h1>
+  <div id="topMeter" hidden>
+    <div class="topRow">
+      <span id="topSettings" aria-label="Recommended settings"></span>
+      <button id="topLight" type="button" aria-controls="topAdjust" aria-expanded="false"><span id="topValue"></span></button>
+    </div>
+    <div id="topAdjust" hidden>
+      <label id="topSource" for="topSlider">Scene EV</label>
+      <input type="range" id="topSlider" min="-4" max="16" step="0.1" value="13">
+    </div>
+  </div>
   <div id="headerRecommendation" class="header-recommendation" role="status" aria-live="polite"></div>
   <div style="position:relative;display:flex;gap:8px;align-items:center">
     <button id="openShare" type="button" class="icon-btn" aria-label="Share Meter Pro" title="Share Meter Pro" aria-haspopup="dialog">
@@ -542,7 +552,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.14 — December 2026<br><br>
+      Version 5.0.15 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -2525,7 +2535,15 @@ function updatePushPull(){
     }
   }
 
+  // Keep expanding exposure notes from moving the track under the pointer.
+  var notes=document.getElementById('recommendedCard');
   function startDrag(clientX){
+    // A disappearing warning must not clamp the scroll position at page end.
+    document.body.style.minHeight=(window.scrollY+window.innerHeight)+'px';
+    if(!notes.hidden){
+      notes.style.height=notes.getBoundingClientRect().height+'px';
+      notes.style.overflow='hidden';
+    }
     dragging=true;
     window.__evDragging=true;
     ctrl.classList.add('ev-dragging');
@@ -2541,6 +2559,13 @@ function updatePushPull(){
     ctrl.classList.remove('ev-dragging');
     if(tip){ tip.setAttribute('aria-hidden','true'); }
     try{ recalc(); }catch(_e){}
+    document.body.style.minHeight='';
+    if(notes.style.height){
+      var before=ctrl.getBoundingClientRect().top;
+      notes.style.height='';
+      notes.style.overflow='';
+      window.scrollBy(0,ctrl.getBoundingClientRect().top-before);
+    }
   }
 
   function bind(){
@@ -3085,6 +3110,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=514"></script>
+<script src="field.js?v=515"></script>
 </body>
 </html>

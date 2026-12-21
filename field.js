@@ -46,6 +46,7 @@ const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle
 $('gearSummary').append($('whyToggle'));
 $('panelActions').append(gearBtn,$('altToggle'));
 $('isoPanel').after($('recommendedCard'),$('gearCard'));
+$('lightCard').append($('warning'));
 // Keep the container and its contents in sync even after restoring a suspended tab.
 let openPanel=null;
 function syncPanels(){
@@ -56,7 +57,7 @@ function syncPanels(){
   }
   $('whyToggle').textContent=openPanel==='whyDetails'?'Hide explanation':'Why these settings?';
   gearBtn.textContent=openPanel==='gearCard'?'Hide Gear':'Gear';
-  $('recommendedCard').hidden=!(openPanel==='whyDetails'||openPanel==='altSection'||$('warning').textContent.trim());
+  $('recommendedCard').hidden=!(openPanel==='whyDetails'||openPanel==='altSection');
 }
 for(const [trigger,panel] of panels){
   $(trigger).setAttribute('aria-controls',panel);
@@ -158,9 +159,52 @@ window.fieldBracket=(r,span,step,param)=>{
   }
   set('brOut',frames.join('  /  ')+(!full&&step===.5?' · Rounded to available dial positions.':'')+(frames.length<2*Math.round(count/stride)+1?' · Limited by gear.':''));
 };
+// The compact readout is outside document flow so scrolling cannot shift its trigger.
+const topMeter=$('topMeter'),topLight=$('topLight'),topSlider=$('topSlider');
+function expandLight(open){
+  $('topAdjust').hidden=!open;
+  topLight.setAttribute('aria-expanded',String(open));
+}
+function pinMeter(){
+  const hide=$('dials').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom;
+  if(hide===topMeter.hidden)return;
+  if(hide)expandLight(false);
+  topMeter.hidden=hide;
+}
+const watchDials=new IntersectionObserver(pinMeter,{rootMargin:'-54px 0px 0px 0px',threshold:[0,0.01]});
+watchDials.observe($('dials'));
+window.addEventListener('pageshow',pinMeter);
+window.addEventListener('resize',pinMeter);
+on('topLight',()=>expandLight($('topAdjust').hidden));
+document.addEventListener('pointerdown',e=>{
+  if(!topMeter.contains(e.target))expandLight(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('topAdjust').hidden){expandLight(false);topLight.focus()}
+});
+topSlider.addEventListener('input',()=>{
+  const next=+topSlider.value;
+  if(exposureMeterSource==='incident')setIncidentEV(next);
+  else{
+    window.__phoneMeterEV=null;
+    selectScene();
+    setEvControlValue(next,'api');
+  }
+});
+function refreshTopMeter(r){
+  const incident=exposureMeterSource==='incident';
+  const value=effectiveEV();
+  set('topSettings','ISO '+r.iso+' · f/'+r.N+' · '+fmtSh(r.t));
+  set('topValue','EV '+value.toFixed(1));
+  set('topSource',incident?'Incident EV':'Scene EV');
+  topSlider.max=incident?20:16;
+  topSlider.value=value.toFixed(1);
+  topLight.setAttribute('aria-label','Adjust '+(incident?'incident':'scene')+' light, EV '+value.toFixed(1));
+}
 function render(limited){
   const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
   $('ap').value=r.N;$('time').value=r.t;
+  refreshTopMeter(r);
   set('isoReading',r.iso);set('isoLabel',auto()?'ISO · AUTO':'ISO · FIXED');
   set('modeName',({P:'Program',A:'Aperture priority',S:'Shutter priority',M:'Manual'})[mode]);
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));

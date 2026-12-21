@@ -90,7 +90,7 @@ a{color:var(--accent)}
 #cameraMeterOpen{flex:1.5}
 #cameraMeterModal .phone-meter-video{max-height:29vh;width:100%;aspect-ratio:16/10}
 #recommendedCard{padding:9px 12px}
-#recommendedCard #warning:empty{display:none}
+#lightCard #warning:empty{display:none}
 #recommendedCard button{font-size:13px;flex:1!important;padding:6px}
 #shortcuts{margin:0 0 12px}
 .quickView .dashboard-actions{grid-template-columns:1fr}
@@ -127,7 +127,7 @@ a{color:var(--accent)}
 #instrument #panelActions button{flex:1 1 auto;font:600 12px Arial,sans-serif;padding:5px;min-height:34px;box-shadow:inset 0 1px #fff1;background:#ffffff08}
 #instrument #panelActions button[aria-expanded=true]{background:var(--dial);color:var(--ink)}
 #recommendedCard .why-settings{margin:0;padding:0;border:0}
-#recommendedCard #warning{margin:0}
+#lightCard #warning{margin:8px 0 0;min-height:0;font-size:13px;line-height:1.4}
 .sliderRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:7px}
 #cameraMeterOpen{display:grid;place-items:center;width:44px;height:44px;padding:0;margin-top:-8px}
 #evDescriptor .ev-numeric{display:flex;align-items:center;flex-wrap:nowrap;gap:9px}
@@ -224,3 +224,26 @@ header #openShare{display:grid;place-items:center}
 .redLight #incidentDial{background:var(--card);color:var(--text)}
 .redLight .incidentBand{stroke:#a63925}
 .redLight #incidentPointer{stroke:#ff8268}
+
+/* Compact readout for controls below the dials. */
+.wrap :is(input,select,button,summary,details){scroll-margin-top:102px}
+#topMeter{
+ position:absolute;top:100%;inset-inline:0;padding:0 max(12px,calc(50% - 318px));
+ background:var(--ink);color:var(--dial);border-top:1px solid #ffffff30;
+ box-shadow:0 3px 5px #0002;font:600 14px var(--mono);font-variant-numeric:tabular-nums
+}
+#topMeter .topRow,#topAdjust{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:44px}
+#topSettings{white-space:nowrap;letter-spacing:-.4px}
+#topLight{width:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 5px;border:none;background:none;color:#ebc488;box-shadow:none;font:inherit;min-height:42px;white-space:nowrap}
+#topLight:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#topLight[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+#topAdjust{border-top:1px solid #ffffff21}
+#topSource{font:12px var(--mono);color:var(--dial);margin:0;white-space:nowrap}
+#topSlider{appearance:none;-webkit-appearance:none;cursor:ew-resize;flex:1;height:44px;border:0;margin:0;padding:0 4px;background:transparent;touch-action:pan-y;--spectrum:linear-gradient(90deg,#354569,#779db3,#bdd1cf,#f1e4bb,#d98e39)}
+#topSlider::-webkit-slider-runnable-track{height:8px;background:var(--spectrum);border-radius:3px}
+#topSlider::-moz-range-track{height:8px;background:var(--spectrum);border-radius:3px}
+#topSlider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:12px;height:24px;margin-top:-8px}
+#topSlider::-moz-range-thumb{background:#bc4128;border:2px solid var(--dial);border-radius:4px;width:10px;height:20px}
+.redLight #topMeter,.redLight #topLight{color:var(--dial);background:var(--ink)}
+.redLight #topSlider{--spectrum:linear-gradient(90deg,#461109,#f7553c)}
+@media(max-width:375px){#topMeter{font-size:12px;padding-inline:9px}#topLight{gap:6px;padding-inline:2px}}
