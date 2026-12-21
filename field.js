@@ -84,8 +84,7 @@ add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<sele
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
 $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div id="fieldBook" class="card fieldGroup">
-<button id="openHistory" aria-haspopup="dialog">Exposure history <span id="historyCount"></span></button>
-<details><summary>Exposure preview &amp; learning</summary>
+<details id="previewPanel"><summary>Exposure preview</summary>
 <svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
 <defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
 <rect width="320" height="126" fill="#e5ceb0"/>
@@ -98,7 +97,14 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
 <p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
 </details>
-<details id="rollPanel"><summary id="rollTitle">Film rolls</summary>
+<div class="bookLinks">
+<button id="openHistory" aria-haspopup="dialog"><span>Exposure history</span><small id="historyCount"></small></button>
+<button id="openRolls" aria-haspopup="dialog"><span>Film rolls</span><small id="rollTitle"></small></button>
+</div>
+<button id="openPlanner" aria-haspopup="dialog">Sun &amp; stars <span aria-hidden="true">›</span></button>
+
+<section id="rollPanel">
+<div class="rollMeter"><small>Current exposure</small><b id="rollExposure"></b><span id="rollGear"></span></div>
 <div id="newRoll"><div class="pair"><label>Film stock<select id="stock"></select></label><label>Frames<input id="capacity" type="number" min="1" max="999" value="36" list="sizes"></label></div>
 <datalist id="sizes"><option>12</option><option>24</option><option>36</option></datalist><p id="stockInfo" class="sub"></p>
 <button id="startRoll">Load film &amp; start roll</button></div>
@@ -107,27 +113,68 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div class="pair"><label>Location (optional)<input id="place" maxlength="100"></label><label>Reference photo<input id="reference" type="file" accept="image/*"></label></div>
 <button id="logShot">Log frame</button><button id="endRoll">Finish roll</button></div>
 <p id="rollMsg" role="status"></p>
-<div id="archives"><label>Roll archive<select id="rolls"></select></label>
+<button id="rollHistory">View exposure history</button><div id="archives"><h3>Roll archive</h3><label>Roll<select id="rolls"></select></label>
 <label>Development &amp; scan notes<textarea id="lab" rows="2" maxlength="1500"></textarea></label>
 <button id="export">Export roll with photos · JSON</button><div id="contactSheet"></div></div>
-<p class="sub">Saved only in this browser. Reference photos are reduced to thumbnails. Export before clearing site data.</p></details>
-<details><summary>ND filters &amp; exposure timer</summary>
+<p class="sub">Saved only in this browser. Reference photos are reduced to thumbnails. Export before clearing site data.</p></section>
+<details id="filterPanel" class="fieldGroup"><summary>ND filters &amp; timer</summary>
 <div class="pair"><label>Filter stops<input id="nd" type="number" min="0" max="24" step="any" value="10"></label><label>Base shutter<input id="baseTime" placeholder="Current shutter"></label></div>
 <div class="rail" id="filters">${[0,3,6,10,15].map(n=>'<button>'+n+'</button>').join('')}</div>
 <p id="filtered"></p><label>Target seconds (optional)<input id="wanted" type="number" min="0.001" step="any"></label><p id="needed"></p>
 <b id="countdown"></b><div class="pair"><button id="startTimer">Start timer</button><button id="stopTimer">Stop</button></div>
 <p class="sub">Keep this screen open with sound on. Background timers can pause.</p></details>
-<details><summary>Sun &amp; stars</summary>
+<section id="sunPlanner"><h3>Daylight</h3>
 <label>Date<input type="date" id="day"></label>
 <div class="pair"><label>Latitude<input type="number" id="latitude" step="any"></label><label>Longitude<input type="number" id="longitude" step="any"></label></div>
-<button id="locate">Use my location</button><p id="sun"></p>
-<div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></details>
+<button id="locate">Use my location</button><p id="sun"></p><h3>Star photography</h3>
+<div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></section>
 
-<details><summary>Preferences</summary><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
+<section id="preferences"><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></section>
 </div>`);
 $('advancedToggle').remove();
 $('advancedDrawer').querySelectorAll(':scope > .section-header,:scope > .mt-intro').forEach(el=>el.remove());
 $('fieldBook').insertAdjacentHTML('beforebegin','<button id="expert" aria-expanded="false" aria-controls="fieldBook advancedDrawer">Advanced</button>');
+// Keep calculators inline with the meter. Give journals and planning their own screens.
+function toolScreen(id,title,trigger,prepare){
+ const panel=$(id),dialog=document.createElement('dialog');
+ dialog.className='toolScreen';dialog.id=id+'Screen';
+ dialog.setAttribute('aria-labelledby',id+'Title');
+ dialog.innerHTML='<div class="journalBar"><button type="button">‹ Meter</button><h2 id="'+id+'Title"></h2></div><div class="journalBody fieldGroup"></div>';
+ document.body.append(dialog);
+ set(id+'Title',title);
+ panel.classList.add('card');
+ dialog.lastElementChild.append(panel);
+ const back=dialog.querySelector('button');
+ back.onclick=()=>dialog.close();
+ $(trigger).setAttribute('aria-controls',dialog.id);
+ on(trigger,()=>{
+   $('settingsMenu').style.display='none';
+   if(prepare)prepare();
+   dialog.showModal();dialog.scrollTop=0;
+ });
+ return dialog;
+}
+const rollScreen=toolScreen('rollPanel','Film rolls','openRolls',prepareRoll);
+toolScreen('sunPlanner','Sun & stars','openPlanner',()=>{sun();stars()});
+const prefs=toolScreen('preferences','Preferences','preferencesBtn');
+prefs.classList.add('preferencesScreen');
+prefs.querySelector('button').textContent='Done';
+const drawer=$('advancedDrawer');
+function toolGroup(label,...ids){
+ const heading=document.createElement('h3');
+ heading.textContent=label;drawer.append(heading);
+ for(const id of ids)drawer.append($(id));
+}
+toolGroup('Shooting','mtIncident','mtDof','mtMotion','mtBracket');
+toolGroup('Long exposure','filterPanel','mtReciprocity');
+toolGroup('Film','mtPushPull');
+{
+ const title=$('filterPanel').querySelector('summary');
+ title.insertAdjacentHTML('afterbegin','<span class="adv-chevron" aria-hidden="true">›</span>');
+}
+for(const [id,title] of Object.entries({mtIncident:'Incident meter',mtDof:'Depth of field',mtMotion:'Motion & panning',mtReciprocity:'Reciprocity correction',mtPushPull:'Push / pull film'})){
+ $(id).querySelector('.summary-label').textContent=title;
+}
 let mode='P',thirds=0,shift=0,apertures=[],times=[],lastGear='',restoring=false;
 const camera=()=>findCameraByName(val('cameraSelect'));
 const lens=()=>findLensByName(val('lensSelect'));
@@ -227,6 +274,8 @@ function render(limited){
   const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
   $('ap').value=r.N;$('time').value=r.t;
   refreshTopMeter(r);
+  set('rollExposure',pairText(r)+' · EV '+effectiveEV().toFixed(1));
+  set('rollGear',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join(' · '));
   renderIntent(r);
   set('apReading','f/'+r.N);
   set('timeReading',fmtSh(r.t));
@@ -625,12 +674,13 @@ function stockDetails(){
  }
 }
 $('stock').onchange=stockDetails;stockDetails();
-$('rollPanel').addEventListener('toggle',()=>{
- if(!$('rollPanel').open||active())return;
+on('rollHistory',()=>{rollScreen.close();$('openHistory').click()});
+function prepareRoll(){
+ if(active())return;
  const current=currentFilm()?.name||stocks[val('stock')]?.name;
  stocks=allFilms();fill('stock',stocks.map((f,i)=>[i,f.name]));
  $('stock').value=Math.max(0,stocks.findIndex(f=>f.name===current));stockDetails();
-});
+}
 const rolls=read('rolls',[]);
 const active=()=>rolls.find(r=>!r.finished);
 function archive(){
@@ -645,7 +695,8 @@ function archive(){
 }
 function book(){
  const roll=active();$('newRoll').hidden=!!roll;$('currentRoll').hidden=!roll;
- set('rollTitle',roll?'Film · '+roll.stock+' · '+roll.shots.length+'/'+roll.size:'Film rolls');
+ set('rollTitle',roll?'Frame '+(roll.shots.length+1)+' of '+roll.size:rolls.length?rolls.length+' archived':'Start a roll');
+ set('logShot',roll?'Log frame '+(roll.shots.length+1):'Log frame');
  if(roll)set('framesLeft',roll.stock+' · '+(roll.size-roll.shots.length)+' frames left');
  $('archives').hidden=!rolls.length;
  fill('rolls',rolls.map((r,i)=>[i,'#'+(rolls.length-i)+' '+r.stock+' · '+r.shots.length+' frames']));
@@ -660,7 +711,7 @@ on('startRoll',()=>{
  restore({...s,captureMode:'film',filmSelect:f.brand,isoSelect:f.box_iso,advanced:true});
  if(currentFilm()?.name!==f.name)return set('rollMsg','Choose this stock under Gear first.');
  rolls.unshift({stock:f.name,size,started:new Date().toISOString(),shots:[]});
- if(!save('rolls',rolls)){rolls.shift();return}
+ if(!save('rolls',rolls)){rolls.shift();set('rollMsg','Storage full. Roll not saved.');return}
  set('rollMsg','');book();
 });
 on('endRoll',()=>{if(confirm('Finish this roll and keep it in the archive?')){active().finished=new Date().toISOString();save('rolls',rolls);book()}});
@@ -683,8 +734,9 @@ async function log(){
  try{
    x.photo=await thumbnail($('reference').files[0]);roll.shots.push(x);
    if(roll.shots.length===roll.size)roll.finished=x.date;
-   if(!save('rolls',rolls)){roll.shots.pop();delete roll.finished;return}
-   $('shotNote').value=$('reference').value='';set('rollMsg',roll.finished?'Roll complete.':'Frame '+roll.shots.length+' saved.');book();
+   if(!save('rolls',rolls)){roll.shots.pop();delete roll.finished;set('rollMsg','Storage full. Frame not saved.');return}
+   $('shotNote').value=$('reference').value='';set('rollMsg',(roll.finished?'Roll complete. ':'')+'Frame '+roll.shots.length+' saved to history.');
+   book();journal.refresh();
  }catch{alert('Could not read this image. Choose a JPEG or clear the photo.')}
  finally{$('logShot').disabled=$('endRoll').disabled=false}
 }

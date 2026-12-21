@@ -39,9 +39,36 @@ function createExposureHistory(options){
  <p id="journalMessage" role="status"></p>
  </div>`;
  document.body.append(dialog);
- let entries=read('history',[]),editing,photos,dirty=false,busy=false,dbPromise,listY=0;
+ let entries=[],stored=[],edits={},editing,photos,dirty=false,busy=false,dbPromise,listY=0;
+ // Roll frames are already durable snapshots. Only store history-specific
+ // edits separately, so a full roll never duplicates its photos or settings.
+ const framePhotos=new Map();
+ function refresh(){
+   stored=read('history',[]);
+   edits=read('frameEdits',{});
+   entries=stored.slice();
+   framePhotos.clear();
+   const rolls=read('rolls',[]);
+   rolls.forEach((roll,i)=>{
+     const rollNumber=rolls.length-i;
+     roll.shots.forEach((shot,j)=>{
+       const frameId='roll/'+roll.started+'/'+j;
+       const edit=edits[frameId];
+       if(edit?.removed)return;
+       const {photo,...exposure}=shot;
+       if(photo)framePhotos.set(frameId,photo);
+       entries.push({...exposure,frameId,rollNumber,frameNumber:j+1,
+         film:shot.film||roll.stock,title:'Frame '+(j+1)+' · '+roll.stock,
+         collection:'Roll '+rollNumber+' · '+roll.stock,
+         notes:[shot.place,shot.note].filter(Boolean).join('\n'),
+         photos:photo?[frameId]:[],...edit});
+     });
+   });
+   entries.sort((a,b)=>b.date.localeCompare(a.date));
+   count();
+ }
  const date=x=>new Date(x.date).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
- const gear=x=>[x.setup.cameraSelect,x.setup.lensSelect,x.film].filter(Boolean).join(' · ');
+ const gear=x=>[x.frameId&&('Roll '+x.rollNumber+' · Frame '+x.frameNumber),x.setup.cameraSelect,x.setup.lensSelect,x.film].filter(Boolean).join(' · ');
  const ev=x=>'EV '+x.ev.toFixed(1);
  const message=s=>{$('journalMessage').textContent=s};
  const key=()=>crypto.randomUUID();
@@ -56,6 +83,13 @@ function createExposureHistory(options){
  }
  async function imageStore(ids,action='get'){
    if(!ids.length)return [];
+   if(action!=='put'&&ids.some(id=>id.startsWith('roll/'))){
+     const external=ids.filter(id=>!id.startsWith('roll/'));
+     const results=await imageStore(external,action);
+     if(action==='delete')return results;
+     let i=0;
+     return ids.map(id=>id.startsWith('roll/')?framePhotos.get(id):results[i++]);
+   }
    const db=await photoDB();
    return new Promise((resolve,reject)=>{
      const tx=db.transaction('photos',action==='get'?'readonly':'readwrite');
@@ -65,17 +99,27 @@ function createExposureHistory(options){
      tx.onabort=()=>reject(tx.error);
    });
  }
- function count(){$('historyCount').textContent=entries.length||''}
- function commit(next){
-   if(JSON.stringify(read('history',[]))!==JSON.stringify(entries)){
+ function count(){$('historyCount').textContent=entries.length===1?'1 exposure':entries.length+' exposures'}
+ function commit(next,frame){
+   const storage=frame?'frameEdits':'history';
+   const prev=frame?edits:stored;
+   if(JSON.stringify(read(storage,frame?{}:[]))!==JSON.stringify(prev)){
      message('History changed in another tab. Reopen Exposure history to see the latest entries.');
      return false;
    }
-   if(!save('history',next)){message('Storage is full. Export your history before freeing space.');return false}
+   let data;
+   if(frame){
+     const entry=next.find(x=>x.frameId===frame);
+     const patch=entry?{title:entry.title,collection:entry.collection,notes:entry.notes,
+       favorite:entry.favorite,photos:entry.photos}:{removed:true};
+     data={...edits,[frame]:patch};
+   }else data=next.filter(x=>!x.frameId);
+   if(!save(storage,data)){message('Storage is full. Export your history before freeing space.');return false}
+   if(frame)edits=data;else stored=data;
    entries=next;count();return true;
  }
  function remember(){
-   entries=read('history',entries);
+   refresh();
    const x={...snapshot(),id:key()};
    if(commit([x,...entries]))return x;
  }
@@ -121,7 +165,7 @@ function createExposureHistory(options){
      }
      b.querySelector('b').textContent=(x.favorite?'★ ':'')+(x.title||x.collection||date(x));
      b.querySelector('strong').textContent=pairText(x);
-     b.querySelector('small').textContent=[x.title||x.collection?date(x):gear(x),x.title&&x.collection,x.photos?.length?x.photos.length+(x.photos.length===1?' photo':' photos'):''].filter(Boolean).join(' · ')||ev(x);
+     b.querySelector('small').textContent=[x.title||x.collection?date(x):gear(x),x.frameId?'Roll '+x.rollNumber:x.title&&x.collection,x.photos?.length?x.photos.length+(x.photos.length===1?' photo':' photos'):''].filter(Boolean).join(' · ')||ev(x);
      b.onclick=()=>edit(x);
      past.append(b);
    }
@@ -142,7 +186,7 @@ function createExposureHistory(options){
    if(editing)showList();else dialog.close();
  }
  $('openHistory').onclick=()=>{
-   entries=read('history',entries);listY=0;message('');count();
+   refresh();listY=0;message('');
    dialog.showModal();showList();
  };
  $('journalBack').onclick=leave;
@@ -177,6 +221,7 @@ function createExposureHistory(options){
    $('shotPair').textContent=pairText(x);
    $('shotDate').textContent=date(x)+' · '+ev(x);
    $('shotGear').textContent=gear(x);
+   $('deleteShot').textContent=x.frameId?'Remove from history':'Delete entry';
    $('shotTitle').value=x.title||'';$('shotCollection').value=x.collection||'';
    $('exposureNotes').value=x.notes||'';
    star($('favoriteShot'),!!x.favorite);
@@ -225,7 +270,7 @@ function createExposureHistory(options){
    setBusy(true);
    try{
      await imageStore(fresh,'put');
-     if(!commit(entries.map(item=>item===editing?x:item))){
+     if(!commit(entries.map(item=>item===editing?x:item),editing.frameId)){
        await imageStore(fresh.map(p=>p.id),'delete');return;
      }
      dirty=false;
@@ -238,9 +283,9 @@ function createExposureHistory(options){
  $('saveShot').onclick=()=>update();
  $('useShot').onclick=()=>{if(dirty)update(true);else{dialog.close();recall(editing)}};
  $('deleteShot').onclick=async()=>{
-   const n=editing.photos?.length||0;
-   if(!confirm('Delete “'+(editing.title||date(editing))+'”'+(n?' and '+n+' attached photo '+(n===1?'copy':'copies'):'')+'?'))return;
-   if(!commit(entries.filter(x=>x!==editing)))return;
+   const n=(editing.photos||[]).filter(id=>!id.startsWith('roll/')).length;
+   if(!confirm('Delete “'+(editing.title||date(editing))+'”'+(n?' and '+n+' attached photo '+(n===1?'copy':'copies'):'')+'?'+(editing.frameId?' The original frame and reference photo stay in Film rolls.':'')))return;
+   if(!commit(entries.filter(x=>x!==editing),editing.frameId))return;
    setBusy(true);
    try{await imageStore(editing.photos||[],'delete');message('Entry deleted.')}
    catch{message('Entry deleted. Could not clear photo data.')}
@@ -263,6 +308,6 @@ function createExposureHistory(options){
    }catch{message('Export failed. Check that your attached photos are available.')}
    finally{setBusy(false)}
  };
- count();
- return {remember};
+ refresh();
+ return {remember,refresh};
 }
