@@ -167,7 +167,7 @@ function render(limited){
   $('apLabel').classList.toggle('lock','AM'.includes(mode));$('timeLabel').classList.toggle('lock','SM'.includes(mode));
   $('scale').style.setProperty('--pin',Math.min(100,Math.max(0,50+err*100/6))+'%');
   $('scale').setAttribute('aria-valuenow',Math.min(3,Math.max(-3,err)).toFixed(2));
-  set('deviation',Math.abs(err)<.15?'On target':limited?signed(err)+' EV '+(err>0?'over':'under'):'Between stops');
+  set('deviation',Math.abs(err)<.15?'On target':signed(err)+' EV '+(err>0?'over':'under'));
   set('zero','EV '+signed(thirds/3));
   set('gearLine',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join('  /  ')||'No gear selected');
   set('output',pairText(r));set('headerRecommendation',pairText(r));
