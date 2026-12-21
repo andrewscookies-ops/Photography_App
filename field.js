@@ -160,29 +160,31 @@ window.fieldBracket=(r,span,step,param)=>{
   set('brOut',frames.join('  /  ')+(!full&&step===.5?' · Rounded to available dial positions.':'')+(frames.length<2*Math.round(count/stride)+1?' · Limited by gear.':''));
 };
 // The compact readout is outside document flow so scrolling cannot shift its trigger.
-const topMeter=$('topMeter'),topLight=$('topLight'),topSlider=$('topSlider');
-function expandLight(open){
-  $('topAdjust').hidden=!open;
-  $('evCtrl').inert=open;
-  topLight.setAttribute('aria-expanded',String(open));
+const topMeter=$('topMeter'),topSlider=$('topSlider');
+const mainHandle=$('evCtrl').querySelector('.ev-handle');
+let watchHandle;
+function syncLightAccess(){
+  // Wait for the entire handle to pass behind the pinned settings.
+  $('topAdjust').hidden=topMeter.hidden ||
+    mainHandle.getBoundingClientRect().bottom>topMeter.getBoundingClientRect().bottom;
 }
 function pinMeter(){
   const hide=$('dials').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom;
-  if(hide===topMeter.hidden)return;
-  if(hide)expandLight(false);
-  topMeter.hidden=hide;
+  if(hide!==topMeter.hidden){
+    topMeter.hidden=hide;
+    watchHandle?.disconnect();
+    if(!hide){
+      const edge=topMeter.getBoundingClientRect().bottom;
+      watchHandle=new IntersectionObserver(syncLightAccess,{rootMargin:'-'+edge+'px 0px 0px 0px',threshold:[0,0.01]});
+      watchHandle.observe(mainHandle);
+    }
+  }
+  syncLightAccess();
 }
 const watchDials=new IntersectionObserver(pinMeter,{rootMargin:'-54px 0px 0px 0px',threshold:[0,0.01]});
 watchDials.observe($('dials'));
 window.addEventListener('pageshow',pinMeter);
 window.addEventListener('resize',pinMeter);
-on('topLight',()=>expandLight($('topAdjust').hidden));
-document.addEventListener('pointerdown',e=>{
-  if(!topMeter.contains(e.target))expandLight(false);
-});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('topAdjust').hidden){expandLight(false);topLight.focus()}
-});
 topSlider.addEventListener('input',()=>{
   const next=+topSlider.value;
   if(exposureMeterSource==='incident')setIncidentEV(next);
@@ -198,10 +200,9 @@ function refreshTopMeter(r){
   set('topSettings','ISO '+r.iso+' · f/'+r.N+' · '+fmtSh(r.t));
   set('topValue','EV '+value.toFixed(1));
   set('topSource',incident?'Incident EV':'Scene EV');
-  $('evCtrl').dataset.reading=$('topSource').textContent+' '+value.toFixed(1);
   topSlider.max=incident?20:16;
   topSlider.value=value.toFixed(1);
-  topLight.setAttribute('aria-label','Adjust '+(incident?'incident':'scene')+' light, EV '+value.toFixed(1));
+  topSlider.setAttribute('aria-valuetext',value.toFixed(1)+' EV');
 }
 function render(limited){
   const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
