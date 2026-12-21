@@ -46,14 +46,16 @@ lightHeading.innerHTML='<span>Scene light<small>Drag to match the light</small><
 lightHeading.append($('cameraMeterOpen'));
 $('evCtrl').insertAdjacentHTML('beforeend','<div class="marks rail"><span>−4</span><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>');
 document.querySelector('#evDescriptor .ev-numeric').append($('calBtn'));
-const gearBtn=document.querySelector('.dashboard-actions button');
-gearBtn.id='gearToggle';
+const gearBtn=$('gearToggle');
 $('whyToggle').textContent='Why these settings?';
-gearBtn.textContent='Gear';
-const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle','gearCard']];
+gearBtn.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="12" r="7"/>
+  <path d="M8.5 12a3.5 3.5 0 0 1 3.5-3.5" stroke-linecap="round"/>
+</svg>`);
+const panels=[['whyToggle','whyDetails'],['altToggle','altSection']];
 $('gearSummary').append($('whyToggle'));
-$('panelActions').append(gearBtn,$('altToggle'));
-$('isoPanel').after($('recommendedCard'),$('gearCard'));
+$('panelActions').append($('altToggle'));
+$('isoPanel').after($('recommendedCard'));
 $('lightCard').append($('warning'));
 // Keep the container and its contents in sync even after restoring a suspended tab.
 let openPanel=null;
@@ -77,8 +79,20 @@ for(const [trigger,panel] of panels){
 }
 window.addEventListener('pageshow',syncPanels);
 syncPanels();
-$('creativeToggle').setAttribute('aria-controls','creativeCard');
-$('creativeToggle').setAttribute('aria-expanded','false');
+// These two controls share the space under their row, independent of exposure notes.
+const setupPanels=[['creativeToggle','creativeCard'],['gearToggle','gearCard']];
+for(const [trigger,panel] of setupPanels){
+  $(trigger).setAttribute('aria-controls',panel);
+  $(trigger).setAttribute('aria-expanded','false');
+  on(trigger,()=>{
+    const opening=$(panel).hidden;
+    for(const [button,card] of setupPanels){
+      const visible=opening&&card===panel;
+      $(card).hidden=!visible;
+      $(button).setAttribute('aria-expanded',String(visible));
+    }
+  });
+}
 $('autoISOHint').setAttribute('aria-live','polite');
 add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48"></label></div>
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
