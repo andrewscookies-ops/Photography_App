@@ -271,3 +271,50 @@ body header{backdrop-filter:none;-webkit-backdrop-filter:none}
 #isoPanel .isoHeading{margin:-8px -6px 3px 0}
 #isoPanel .section-header{margin:0}
 #isoClose{width:42px;min-height:40px;padding:0;font-size:17px}
+
+/* Exposure history */
+#openHistory{display:flex;align-items:center;gap:10px;min-height:50px;background:none;border:0;border-bottom:1px solid var(--border);box-shadow:none;border-radius:0;text-align:left;padding:6px;font-size:15px}
+#openHistory:before{content:'▤';font-size:19px;color:var(--muted)}
+#openHistory:after{content:'›';font:22px var(--mono);color:var(--muted)}
+#historyCount{margin-left:auto;color:var(--muted);font:13px var(--mono)}
+html:has(#journal[open]){overflow:hidden}
+#journal{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;border:0;padding:0;margin:0;color:var(--text);background:var(--bg);overflow:auto;overscroll-behavior:contain}
+#journal::backdrop{background:var(--bg)}
+.journalBar{display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:2;background:var(--ink);color:var(--dial);padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,calc(50% - 310px)) 6px;box-shadow:0 2px 3px #0003}
+.journalBar h2{font:600 18px Arial;letter-spacing:-.5px;margin:0}
+#journalBack,#favoriteShot{width:auto;border:1px solid #fff5;background:none;box-shadow:none;color:var(--dial);padding:6px 10px}
+.journalBody{max-width:650px;margin:auto;padding:14px 12px calc(32px + env(safe-area-inset-bottom,0px))}
+#journal button,#journal input,#journal select{min-height:44px}
+#journal :is(input,select,textarea){min-width:0;width:100%;font-size:16px}
+.journalNow,.shotPlate{background:var(--ink);color:var(--dial);padding:12px;border-radius:6px;box-shadow:var(--shadow);margin-bottom:12px}
+.journalNow{display:flex;gap:5px;align-items:center;justify-content:space-between}
+.journalNow small{display:block;text-transform:uppercase;letter-spacing:1px;font:11px var(--mono);margin-bottom:6px}
+#nowPair,#shotPair,.shotRow strong{font:600 clamp(12px,3.5vw,15px) var(--mono)}
+#remember{width:auto;white-space:nowrap;padding:6px 10px;background:var(--dial);color:var(--ink);border:none}
+.journalFilters{display:grid;grid-template-columns:1fr 44px 1fr;gap:6px;margin:8px 0 16px}
+#journal .journalFilters select{font-size:14px;padding:4px}
+#favoriteShot,#starFilter{width:44px;padding:0;font-size:23px}
+#favoriteShot[aria-pressed=true],#starFilter[aria-pressed=true]{background:var(--ink);color:#e9bc74}
+#past{display:grid;gap:8px}
+#journal .shotRow{background:var(--card);display:grid;grid-template-columns:62px minmax(0,1fr) 12px;align-items:center;text-align:left;padding:9px;gap:10px}
+.shotCover{display:grid;place-items:center;background:var(--chipBg);color:var(--muted);border-radius:3px;height:62px;font:12px var(--mono);overflow:hidden}
+.shotCover img{height:62px;width:62px;object-fit:cover}
+.shotRow :is(b,strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shotRow b{font:600 15px Georgia,serif;margin-bottom:5px}
+.shotRow small,#shotGear,#shotDate{font:12px/1.4 Arial;margin-top:4px;overflow-wrap:anywhere}
+.shotRow small{color:var(--muted)}
+.shotRow>span:last-child{font-size:22px;color:var(--muted)}
+#shotView{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:12px}
+#shotView label{display:block;margin-top:14px;font-size:13px;font-weight:bold}
+#shotView :is(input,textarea){display:block;margin-top:5px}
+#photoStrip{display:grid;gap:8px}
+#photoStrip figure{margin:10px 0 0;position:relative;min-height:48px}
+#photoStrip img{display:block;width:100%;max-height:50vh;object-fit:contain;background:var(--ink);border-radius:4px}
+#photoStrip button{position:absolute;right:4px;top:4px;width:44px;background:#181915db;color:#fff;border:0;font-size:22px}
+.attach{position:relative;text-align:center;border:1px dashed var(--border-strong);border-radius:5px;padding:14px;cursor:pointer}
+.attach:focus-within{outline:2px solid var(--accent)}
+#shotView #attachPhotos{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+#useShot,#saveShot{background:var(--ink);color:var(--dial)}
+#deleteShot{color:var(--accent);box-shadow:none;background:none;border:0}
+#journalMessage:not(:empty){position:sticky;bottom:8px;background:var(--ink);color:var(--dial);border-radius:4px;padding:12px}
+@media(max-width:360px){#journal .shotRow{grid-template-columns:48px minmax(0,1fr) 10px;gap:6px}.shotCover,.shotCover img{height:48px;width:48px}.journalBar{gap:10px}.journalBar h2{font-size:16px}}

@@ -83,6 +83,7 @@ add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<sele
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
 $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div id="fieldBook" class="card fieldGroup">
+<button id="openHistory" aria-haspopup="dialog">Exposure history <span id="historyCount"></span></button>
 <details><summary>Exposure preview &amp; learning</summary>
 <svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
 <defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
@@ -120,7 +121,7 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div class="pair"><label>Latitude<input type="number" id="latitude" step="any"></label><label>Longitude<input type="number" id="longitude" step="any"></label></div>
 <button id="locate">Use my location</button><p id="sun"></p>
 <div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></details>
-<details><summary>Exposure history</summary><button id="remember">Save this exposure</button><div id="past"></div></details>
+
 <details><summary>Preferences</summary><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
 </div>`);
 $('advancedToggle').remove();
@@ -560,21 +561,8 @@ on('gearReset',()=>{
  changeMode('P');
 });
 $('captureMode').addEventListener('change',()=>{showISO(false);changeMode('P')});
-let history=read('history',[]);
-function historyList(){
- $('past').replaceChildren();
- history.forEach(x=>{
-  const b=document.createElement('button');
-  b.textContent=pairText(x)+' · EV '+x.ev.toFixed(1)+' · '+new Date(x.date).toLocaleString();
-  b.onclick=()=>recall(x);$('past').append(b);
- });
-}
-function remember(){
- history=[snapshot(),...history].slice(0,50);
- if(save('history',history)){historyList();set('remember','Saved · '+history.length+' recent')}
-}
-on('remember',remember);
-on('cameraMeterUse',()=>{if(!$('cameraMeterUse').disabled)remember()});
+const journal=createExposureHistory({snapshot,recall,pairText,read,save,thumbnail});
+on('cameraMeterUse',()=>{if(!$('cameraMeterUse').disabled)journal.remember()});
 let stocks=allFilms();
 fill('stock',stocks.map((f,i)=>[i,f.name]));
 function stockDetails(){
@@ -636,14 +624,14 @@ on('startRoll',()=>{
  set('rollMsg','');book();
 });
 on('endRoll',()=>{if(confirm('Finish this roll and keep it in the archive?')){active().finished=new Date().toISOString();save('rolls',rolls);book()}});
-async function thumbnail(file){
+async function thumbnail(file,size=320,quality=.65){
  if(!file)return;
  const img=new Image(),url=URL.createObjectURL(file);
  try{
    img.src=url;await img.decode();
-   const c=document.createElement('canvas'),ratio=Math.min(1,320/Math.max(img.width,img.height));
+   const c=document.createElement('canvas'),ratio=Math.min(1,size/Math.max(img.width,img.height));
    c.width=img.width*ratio;c.height=img.height*ratio;
-   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',quality);
  }finally{URL.revokeObjectURL(url)}
 }
 async function log(){
@@ -717,7 +705,7 @@ function stars(){
 }
 for(const id of ['day','latitude','longitude'])$(id).oninput=sun;
 for(const id of ['crop','starLens'])$(id).oninput=stars;
-book();historyList();sun();
+book();sun();
 const saved=read('settings',null);
 if(saved)restore(saved);else{view(false);units(val('units')==='ft');recalc()}
 // Keep the scene slider in sync when changing between a phone and incident meter.
