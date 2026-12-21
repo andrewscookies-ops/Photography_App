@@ -489,3 +489,37 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>set('offline','Ready offline on this device.')).catch(()=>set('offline','Offline setup failed. Reload while connected.'));
 }else set('offline','Offline caching requires a supported browser and HTTPS.');
 });
+
+/* Share the clean public URL even when launched from a saved copy. */
+(()=>{
+ const dialog=document.getElementById('appShare');
+ const link=document.getElementById('shareLink');
+ const status=document.getElementById('shareStatus');
+ const share=document.getElementById('nativeShare');
+ const open=document.getElementById('openShare');
+ open.onclick=()=>{
+   status.textContent='';
+   share.hidden=typeof navigator.share!=='function';
+   share.parentElement.style.gridTemplateColumns=share.hidden?'1fr':'';
+   dialog.showModal();
+ };
+ document.getElementById('closeShare').onclick=()=>dialog.close();
+ dialog.addEventListener('click',e=>{
+   if(e.target!==dialog)return;
+   const r=dialog.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+ });
+ dialog.addEventListener('close',()=>open.focus({preventScroll:true}));
+ share.onclick=async()=>{
+   try{await navigator.share({title:'Photography App',url:link.href})}
+   catch(e){if(e.name!=='AbortError')status.textContent='Sharing unavailable. Use Copy link.'}
+ };
+ document.getElementById('copyShare').onclick=async()=>{
+   try{await navigator.clipboard.writeText(link.href);status.textContent='Link copied.'}
+   catch{
+     const selection=window.getSelection(),range=document.createRange();
+     range.selectNodeContents(link);selection.removeAllRanges();selection.addRange(range);
+     status.textContent='Select Copy to copy the highlighted link.';
+   }
+ };
+})();

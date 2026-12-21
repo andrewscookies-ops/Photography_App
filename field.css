@@ -10,7 +10,7 @@
 .redLight #instrument,.redLight header{background:#100100}
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
 body header{background:var(--ink);color:var(--dial);border-bottom:3px solid #141510;min-height:54px;padding:7px max(14px,calc(50% - 320px));gap:6px}
-header h1{font:bold italic 20px Georgia,serif;letter-spacing:-.5px;white-space:nowrap}
+header h1{font:700 19px Arial,Helvetica,sans-serif;letter-spacing:-.45px;white-space:nowrap}
 header h1:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pointer);margin:0 9px 2px 0}
 body header .icon-btn{box-shadow:none;background:transparent;color:var(--dial);border:1px solid #ffffff38;width:38px!important;min-height:36px;padding:5px}
 #settingsMenu{color:var(--text);max-width:90vw}
@@ -153,3 +153,16 @@ a{color:var(--accent)}
  #evDescriptor #luxInput{width:70px!important}
  #evDescriptor .ev-numeric label{gap:3px}
 }
+header #openShare{display:grid;place-items:center}
+#appShare{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);margin:auto;width:min(360px,94vw);padding:16px;max-height:94dvh;overflow:auto;text-align:center}
+#appShare::backdrop{background:rgba(15,15,13,.64)}
+#appShare h2{font-size:18px;letter-spacing:-.4px;margin:0;text-align:left}
+#appShare p,#shareStatus{font-size:14px;color:var(--muted)}
+#appShare p{margin:8px 0 12px}
+#closeShare{width:38px;min-height:36px;line-height:1;padding:4px;font-size:22px;flex:none}
+#shareQR{display:block;width:min(100%,44dvh,296px);height:auto;margin:auto;image-rendering:pixelated}
+#shareLink{display:block;overflow-wrap:anywhere;margin:14px auto;font-size:14px;user-select:all;color:var(--text)}
+#nativeShare{background:var(--ink);color:var(--dial)}
+#shareStatus:not(:empty){margin-top:12px}
+@media(max-width:390px){body header{padding-inline:9px}body header>div:last-child{gap:4px!important}header h1{font-size:17px}}
+@media(max-width:340px){header h1{font-size:16px}header h1:before{display:none}body header .icon-btn{width:32px!important}}
