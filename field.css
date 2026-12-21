@@ -137,9 +137,29 @@ a{color:var(--accent)}
 #evDescriptor #calBtn{margin-left:auto;font-size:13px;min-height:35px}
 .wrap .dashboard-actions{display:block;margin:0 0 10px}
 #creativeToggle,#expert{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;min-height:44px}
-#creativeToggle{background:var(--ink);color:var(--dial);border-color:var(--ink);font-size:16px}
-#creativeToggle:after,#expert:after{content:'+';font:20px var(--mono)}
-#creativeToggle[aria-expanded=true]:after,#expert[aria-expanded=true]:after{content:'−'}
+#creativeToggle{
+  --brass:#e5bd7c;-webkit-tap-highlight-color:transparent;
+  justify-content:flex-start;gap:11px;padding:11px 15px;
+  background:linear-gradient(105deg,#454239,#30312c 65%);
+  color:var(--dial);border:1px solid #24251f;border-radius:6px;
+  box-shadow:inset 0 1px #fff2,0 2px #17181166;font-size:15px;letter-spacing:.1px
+}
+#creativeToggle:before{
+  content:'';width:22px;height:22px;flex:none;background:var(--brass);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.69 8H21.17M14.31 8L20.04 17.93M16.62 12L10.89 21.93M14.31 16H2.83M9.69 16L3.96 6.07M7.38 12L13.11 2.07'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#creativeToggle:after{
+  content:'';margin:0 3px 4px auto;width:8px;height:8px;
+  border:solid var(--brass);border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+#creativeToggle[aria-expanded=true]:after{transform:rotate(225deg);margin-block:4px 0}
+#creativeToggle[aria-expanded=true]{border-color:var(--brass)}
+#creativeToggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(hover:hover){#creativeToggle:hover{background-color:#47453b;filter:brightness(1.1)}}
+#creativeToggle:active{box-shadow:inset 0 2px 4px #0006}
+.redLight #creativeToggle{--brass:var(--dial);background:var(--btn-bg);border-color:var(--border)}
+#expert:after{content:'+';font:20px var(--mono)}
+#expert[aria-expanded=true]:after{content:'−'}
 #creativeCard>.section-header{display:none}
 #creativeCard label{color:var(--muted)!important}
 #fieldBook{margin-bottom:0;border-radius:6px 6px 0 0;padding:0 14px}
