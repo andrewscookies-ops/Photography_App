@@ -46,19 +46,29 @@ const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle
 $('gearSummary').append($('whyToggle'));
 $('panelActions').append(gearBtn,$('altToggle'));
 $('isoPanel').after($('recommendedCard'),$('gearCard'));
-for(const [trigger,panel] of panels){
- const b=$(trigger);
- b.setAttribute('aria-controls',panel);
- b.setAttribute('aria-expanded','false');
- on(trigger,()=>{
-   const open=$(panel).style.display==='block';
-   b.setAttribute('aria-expanded',String(open));
-   if(open){
-     $('isoPanel').hidden=true;
-     for(const [id] of panels)if(id!==trigger&&$(id).getAttribute('aria-expanded')==='true')$(id).click();
-   }
- });
+// Keep the container and its contents in sync even after restoring a suspended tab.
+let openPanel=null;
+function syncPanels(){
+  for(const [trigger,panel] of panels){
+    const visible=panel===openPanel;
+    $(panel).hidden=!visible;
+    $(trigger).setAttribute('aria-expanded',String(visible));
+  }
+  $('whyToggle').textContent=openPanel==='whyDetails'?'Hide explanation':'Why these settings?';
+  gearBtn.textContent=openPanel==='gearCard'?'Hide Gear':'Gear';
+  $('recommendedCard').hidden=!(openPanel==='whyDetails'||openPanel==='altSection'||$('warning').textContent.trim());
 }
+for(const [trigger,panel] of panels){
+  $(trigger).setAttribute('aria-controls',panel);
+  $(trigger).addEventListener('click',event=>{
+    event.preventDefault();
+    openPanel=openPanel===panel?null:panel;
+    $('isoPanel').hidden=true;
+    syncPanels();
+  });
+}
+window.addEventListener('pageshow',syncPanels);
+syncPanels();
 $('creativeToggle').setAttribute('aria-controls','creativeCard');
 $('creativeToggle').setAttribute('aria-expanded','false');
 $('autoISOHint').setAttribute('aria-live','polite');
@@ -216,8 +226,10 @@ window.recalc=function(){
       for(const v of [row.iso,'f/'+row.N,fmtSh(row.t)])tr.insertCell().textContent=v;
     }
   }
-  if(!rows.length&&$('altToggle').getAttribute('aria-expanded')==='true')$('altToggle').click();
-  $('altToggle').disabled=!rows.length;
+  $('noPairs').hidden=rows.length>0;
+  $('altTable').parentElement.hidden=!rows.length;
+  $('toggleFull').parentElement.hidden=rows.length<=4;
+  syncPanels();
   $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
   render();
   if(!window.__evDragging&&!restoring){
@@ -236,7 +248,7 @@ for(const [id,n] of [['darker',-1],['zero',0],['lighter',1]])on(id,()=>{thirds=n
 on('sensitivity',()=>{
  if(currentCaptureMode()==='film'){if(!$('gearCard').offsetHeight)gearBtn.click();$('isoSelect').scrollIntoView({block:'center'});return}
  $('isoPanel').hidden=!$('isoPanel').hidden;
- if(!$('isoPanel').hidden)for(const [id] of panels)if($(id).getAttribute('aria-expanded')==='true')$(id).click();
+ if(!$('isoPanel').hidden){openPanel=null;syncPanels()}
 });
 let touch;
 $('dials').ontouchstart=e=>touch=e.touches[0];
