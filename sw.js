@@ -1,10 +1,10 @@
 const prefix='photo-field-'+self.registration.scope;
-const cacheName=prefix+'5.0.2';
-const assets=['./','index.html','field.js?v=501','field.css?v=502','rapid-tap-v444.css?v=444','camera-meter-v448.css?v=500','more-tools-v445.css?v=446','auto-iso-v443.js?v=501','exposure-priority-v442.js?v=500','camera-meter-v448.js?v=500','more-tools-v445.js?v=500','manifest.webmanifest?v=447','vendor/suncalc.js','vendor/exifr.js','vendor/qrcodejs.js'];
+const cacheName=prefix+'5.0.3';
+const assets=['./','index.html','field.js?v=501','field.css?v=502','rapid-tap-v444.css?v=444','camera-meter-v448.css?v=500','more-tools-v445.css?v=446','auto-iso-v443.js?v=501','exposure-priority-v442.js?v=500','camera-meter-v448.js?v=500','more-tools-v445.js?v=500','manifest.webmanifest?v=503','vendor/suncalc.js','vendor/exifr.js','vendor/qrcodejs.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
- await Promise.allSettled(['icon-192.png?v=447','apple-touch-icon.png?v=447','icon-512.webp','icon-192.png'].map(path=>cache.add(path)));
+ await Promise.allSettled(['icon-192.png?v=503','apple-touch-icon.png?v=503','icon-512.webp?v=503','favicon.png?v=503'].map(path=>cache.add(path)));
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
