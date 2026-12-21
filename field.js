@@ -20,8 +20,8 @@ wrap.insertAdjacentHTML('afterbegin',`
   </div><span id="modeName"></span></div>
   <div id="dials" class="trio">
     <button id="sensitivity" aria-controls="isoPanel" aria-expanded="false"><small id="isoLabel">ISO</small><b id="isoReading"></b></button>
-    <label><small id="apLabel">Aperture</small><select id="ap" aria-label="Aperture"></select></label>
-    <label><small id="timeLabel">Shutter</small><select id="time" aria-label="Shutter speed"></select></label>
+    <label><small id="apLabel">Aperture</small><b id="apReading" aria-hidden="true"></b><select id="ap" aria-label="Aperture"></select></label>
+    <label><small id="timeLabel">Shutter</small><b id="timeReading" aria-hidden="true"></b><select id="time" aria-label="Shutter speed"></select></label>
   </div>
   <div id="scale" role="meter" aria-label="Exposure relative to target" aria-valuemin="-3" aria-valuemax="3"><i></i></div>
   <div class="rail marks"><span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span></div>
@@ -48,6 +48,8 @@ $('evCtrl').insertAdjacentHTML('beforeend','<div class="marks rail"><span>−4</
 document.querySelector('#evDescriptor .ev-numeric').append($('calBtn'));
 const gearBtn=document.querySelector('.dashboard-actions button');
 gearBtn.id='gearToggle';
+$('whyToggle').textContent='Why these settings?';
+gearBtn.textContent='Gear';
 const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle','gearCard']];
 $('gearSummary').append($('whyToggle'));
 $('panelActions').append(gearBtn,$('altToggle'));
@@ -61,8 +63,7 @@ function syncPanels(){
     $(panel).hidden=!visible;
     $(trigger).setAttribute('aria-expanded',String(visible));
   }
-  $('whyToggle').textContent=openPanel==='whyDetails'?'Hide explanation':'Why these settings?';
-  gearBtn.textContent=openPanel==='gearCard'?'Hide Gear':'Gear';
+
   $('recommendedCard').hidden=!(openPanel==='whyDetails'||openPanel==='altSection');
 }
 for(const [trigger,panel] of panels){
@@ -212,7 +213,9 @@ topSlider.addEventListener('input',()=>{
 function refreshTopMeter(r){
   const incident=exposureMeterSource==='incident';
   const value=effectiveEV();
-  set('topSettings','ISO '+r.iso+' · f/'+r.N+' · '+fmtSh(r.t));
+  set('topISO','ISO '+r.iso);
+  set('topAperture','f/'+r.N);
+  set('topTime',fmtSh(r.t));
   set('topValue','EV '+value.toFixed(1));
   set('topScene',EV_DESC[String(Math.round(value))]||(incident?'Incident light':'Scene light'));
   set('topSource',incident?'Incident EV':'Scene EV');
@@ -225,6 +228,8 @@ function render(limited){
   $('ap').value=r.N;$('time').value=r.t;
   refreshTopMeter(r);
   renderIntent(r);
+  set('apReading','f/'+r.N);
+  set('timeReading',fmtSh(r.t));
   set('isoReading',r.iso);set('isoLabel',auto()?'ISO · AUTO':'ISO · FIXED');
   set('modeName',({P:'Program',A:'Aperture priority',S:'Shutter priority',M:'Manual'})[mode]);
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
@@ -307,7 +312,20 @@ function chooseExposure(ev,iso,locks,available){
 }
 const base=recalc;
 let pairs=[];
+// Keep the visible controls in place if a reading changes content above them.
+// Measure only while the light strip is pinned, never when opening a panel.
+function readingAnchor(){
+  if(pinnedTrack.hidden||topMeter.hidden||restoring)return;
+  const edge=pinnedTrack.getBoundingClientRect().bottom;
+  const controls=wrap.querySelectorAll('#evInput,#creativeToggle,.intent-row,#expert,#fieldBook summary,#advancedDrawer summary,#incidentDial,#advancedDrawer .mt-grid,#fieldBook .pair');
+  for(const el of controls){
+    const rect=el.getBoundingClientRect();
+    if(rect.top>=innerHeight)break;
+    if(rect.bottom>edge)return {el,top:rect.top};
+  }
+}
 window.recalc=function(){
+  const anchor=readingAnchor();
   scales();
   $('evBias').value=-thirds/3;
   window.fieldExposure=null;
@@ -334,9 +352,14 @@ window.recalc=function(){
     warnings.push(constraint+' · '+Math.abs(delta).toFixed(1)+' stops '+(delta>0?'over. ':'under. ')+action);
   }
   const ci=getCI();
-  if(!ci.tripod&&!ci.panning&&t>1/Math.max(30,focal())*1.1)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
+  const slow=!ci.tripod&&!ci.panning&&t>1/Math.max(30,focal())*1.1;
+  if(slow)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
   if(mode==='M'&&auto())warnings.push('Auto ISO is active. Tap ISO for full manual control.');
-  set('warning',warnings.join(' '));
+  const shortWarning=limited
+    ? ({P:'Gear limit',S:'Shutter locked',A:'Aperture locked',M:'Dials locked'}[mode]+' · ')+Math.abs(delta).toFixed(1)+' stops '+(delta>0?'over':'under')
+    : slow?'Slow shutter · Brace or use a tripod.'
+    : warnings.length?'Auto ISO active · Tap ISO for manual.':'';
+  set('warning',shortWarning);
   const rows=pairs.filter(p=>p.N!==N);
   for(const id of ['altTable','altTableFull']){
     const body=$(id).querySelector('tbody');body.replaceChildren();
@@ -351,7 +374,14 @@ window.recalc=function(){
   syncPanels();
   $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
   render(limited);
-
+  if(warnings.length)$('whyDetails').append(' '+warnings.join(' '));
+  if(anchor){
+    const delta=anchor.el.getBoundingClientRect().top-anchor.top;
+    // Do not scroll the active slider back across its own pin threshold.
+    const limit=mainTrack.getBoundingClientRect().top-pinLine;
+    const correction=Math.max(delta,Math.ceil(limit));
+    if(Math.abs(correction)>=1)window.scrollBy(0,correction);
+  }
 };
 function changeMode(m){mode=m;shift=0;recalc()}
 for(const b of $('modes').children)b.onclick=()=>changeMode(b.dataset.mode);

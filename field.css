@@ -19,7 +19,7 @@ body header .icon-btn{box-shadow:none;background:transparent;color:var(--dial);b
 [hidden],.quickView #creativeToggle,.quickView #fieldBook,.quickView #advancedToggle,#output,#recommendedCard>.section-header,#lightCard>.sub,#evDescriptor>.sub,.descriptor-tag,.ambient-actions,#recommendationScope{display:none!important}
 body button,body input,body select,textarea{border-radius:4px;border:1px solid var(--border);background:var(--btn-bg);color:var(--text);min-height:40px;font:inherit;box-sizing:border-box}
 body button{font-size:14px;font-weight:600;box-shadow:inset 0 1px #ffffff42,0 2px 0 #201d162d;cursor:pointer;padding:8px 10px;touch-action:manipulation}
-body button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px #0004}
+body button:active{transform:none;box-shadow:inset 0 1px 3px #0004}
 button:disabled{opacity:.52;cursor:default}
 .card,.modal-content{border-radius:7px;background:var(--card);color:var(--text);border:1px solid var(--border);padding:13px;margin:0 0 12px}
 input,select,textarea{font-size:16px!important;min-width:0;padding:8px;width:100%;accent-color:var(--accent)}
@@ -45,8 +45,17 @@ a{color:var(--accent)}
 #dials small,.section-header,#gearLine{font:600 11px var(--mono);letter-spacing:1px;text-transform:uppercase}
 #dials small{opacity:.85;letter-spacing:.5px}
 #dials .lock{color:var(--pointer)}
-.lock:after{content:' •'}
-#dials select,#dials b{font:600 clamp(19px,6vw,32px)/34px var(--mono)!important;color:inherit;background:none;border:0;appearance:none;min-height:34px;padding:0;margin:0;letter-spacing:-1px;text-align:center;text-align-last:center;cursor:pointer;height:34px}
+#dials small{position:relative}
+#dials .lock:after{content:'•';position:absolute;left:100%;margin-left:2px}
+#dials select,#dials b{font:600 clamp(19px,6vw,32px)/34px var(--mono)!important;color:inherit;background:none;border:0;appearance:none;min-height:34px;padding:0;margin:0;letter-spacing:-1px;cursor:pointer;height:34px}
+/* Keep the native picker and give its marks fixed positions on the dial. */
+#dials label{position:relative}
+#dials select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#dials label:focus-within{outline:2px solid var(--pointer);outline-offset:1px}
+#dials b{white-space:nowrap;text-align:left;cursor:pointer;letter-spacing:-.05em}
+#dials #isoReading{width:3.6ch;display:flex;justify-content:flex-end;text-align:right;direction:ltr}
+#dials #apReading{width:3.6ch}
+#dials #timeReading{width:4.5ch}
 #dials option{background:var(--ink)}
 #scale{height:14px;position:relative;margin:0 10px;background:linear-gradient(90deg,currentColor 1px,transparent 1px) left bottom/5.555556% 6px repeat-x,linear-gradient(90deg,currentColor 1px,transparent 1px) left bottom/16.666667% 14px repeat-x;box-shadow:1px 0 currentColor}
 #scale i{position:absolute;left:var(--pin);top:-3px;height:18px;width:3px;transform:translateX(-1px);background:var(--pointer)}
@@ -55,7 +64,7 @@ a{color:var(--accent)}
 .marks span{width:20px}
 #comp{gap:0}
 #comp button{padding:5px 10px;min-width:37px}
-#comp #zero{font-size:13px;min-width:76px}
+#comp #zero{font-size:13px;width:78px;padding-inline:2px;white-space:nowrap}
 #gearSummary{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff34;margin-top:8px;padding-top:2px}
 #gearSummary #whyToggle{font:italic 13px Arial,sans-serif;text-underline-offset:3px;white-space:nowrap;color:var(--dial);padding:10px 0}
 #gearSummary #whyToggle:hover,#gearSummary #whyToggle[aria-expanded=true]{color:var(--pointer)}
@@ -79,7 +88,7 @@ a{color:var(--accent)}
 .redLight #evCtrl .ev-track{background:linear-gradient(90deg,#2c0705,#8d2218,#ff6b50);box-shadow:inset 0 0 0 1px #ac4834}
 .redLight #evCtrl .ev-handle{background:var(--pointer);box-shadow:0 0 0 1px #200300}
 #evDescriptor,#evDescLabel{border:none;background:none;box-shadow:none;padding:0;margin:0;min-height:0}
-#evDescLabel{font:600 19px Georgia,serif;letter-spacing:0}
+#evDescLabel{font:600 clamp(15px,4.65vw,19px)/22px Georgia,serif;letter-spacing:0}
 #evDescriptor{display:grid;gap:5px}
 #meterSourceLine{font-size:12px;margin:0;color:var(--muted)}
 #evDescriptor .ev-numeric{margin:2px 0;gap:16px}
@@ -88,7 +97,7 @@ a{color:var(--accent)}
 .phone-meter-launch button{flex:1;font-size:13px;padding:8px 5px;min-height:44px}
 #cameraMeterModal .phone-meter-video{max-height:29vh;width:100%;aspect-ratio:16/10}
 #recommendedCard{padding:9px 12px}
-#lightCard #warning:empty{display:none}
+#lightCard #warning:empty{display:block}
 #recommendedCard button{font-size:13px;flex:1!important;padding:6px}
 .quickView .dashboard-actions{grid-template-columns:1fr}
 .fieldGroup{margin:12px 0}
@@ -104,7 +113,18 @@ a{color:var(--accent)}
 #preview{width:100%}
 #storageError:not(:empty),#warning{color:var(--accent)}
 #storageError:not(:empty){background:var(--card);padding:10px}
-#countdown{font:26px var(--mono);display:block;margin:10px 0}
+#countdown{font:clamp(19px,5vw,26px)/32px var(--mono);min-height:32px;display:block;margin:10px 0}
+#autoISOHint{line-height:15px;min-height:45px}
+#kitInfo,#rollMsg,#shareStatus{min-height:1.5em}
+#cameraMeterStatus{min-height:4.5em}
+#cameraMeterModal{align-items:flex-start;padding-top:4dvh}
+#altTable,#altTableFull{table-layout:fixed;width:100%;font-variant-numeric:tabular-nums}
+#instrument,#lightCard,#creativeCard,#advancedDrawer,#fieldBook,#journal{font-variant-numeric:tabular-nums}
+#instrument #whyToggle{min-width:118px;text-align:left}
+#creativeCard .lookTitle{min-height:18px}
+#creativeCard #fixedTexture:not([hidden]){min-height:2.8em}
+#topValue{width:calc(7ch + 6px)}
+@media(min-width:420px){#autoISOHint{min-height:30px}}
 #cameraMeterModal>div{max-height:92dvh;overflow:auto}
 @media(max-width:370px){#instrument{padding:9px}#dials small{font-size:10px}#instrument button{padding:4px}header h1{font-size:17px}#modeName,#deviation{font-size:11px}.wrap{padding-inline:8px}}
 #recommendedCard .why-wrap,#recommendedCard .why-box{border:0;padding:0;margin:0}
@@ -124,7 +144,7 @@ a{color:var(--accent)}
 #instrument #panelActions button{flex:1 1 auto;font:600 12px Arial,sans-serif;padding:5px;min-height:34px;box-shadow:inset 0 1px #fff1;background:#ffffff08}
 #instrument #panelActions button[aria-expanded=true]{background:var(--dial);color:var(--ink)}
 #recommendedCard .why-settings{margin:0;padding:0;border:0}
-#lightCard #warning{margin:8px 0 0;min-height:0;font-size:13px;line-height:1.4}
+#lightCard #warning{margin:4px 0 -5px;min-height:18px;font-size:13px;line-height:18px}
 #cameraMeterOpen{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0}
 #evDescriptor .ev-numeric{display:flex;align-items:center;flex-wrap:nowrap;gap:9px}
 #evDescriptor .ev-numeric label{min-width:0;flex:0 1 auto;white-space:nowrap}
@@ -183,10 +203,10 @@ header #openShare{display:grid;place-items:center}
 #shareQR{display:block;width:min(100%,44dvh,296px);height:auto;margin:auto;image-rendering:pixelated}
 #shareLink{display:block;overflow-wrap:anywhere;margin:14px auto;font-size:14px;user-select:all;color:var(--text)}
 #nativeShare{background:var(--ink);color:var(--dial)}
-#shareStatus:not(:empty){margin-top:12px}
+#shareStatus{margin-top:12px}
 @media(max-width:390px){body header{padding-inline:9px}body header>div:last-child{gap:4px!important}header h1{font-size:17px}}
 @media(max-width:340px){header h1{font-size:16px}header h1:before{display:none}body header .icon-btn{width:32px!important}}
-#meterOffset{line-height:16px}
+#meterOffset{line-height:16px;min-height:31px}
 #stopNote{display:block;color:var(--dial);opacity:.8;font:italic 12px/15px Arial,sans-serif}
 
 /* Incident light meter */
@@ -230,6 +250,11 @@ header #openShare{display:grid;place-items:center}
 }
 #topMeter .topRow,#topAdjust{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:44px}
 #topSettings{white-space:nowrap;text-align:left;letter-spacing:-.4px;flex:none}
+#topSettings span{display:inline-block}
+#topISO{width:9ch}
+#topAperture{width:5.25ch}
+#topTime{width:5.7ch}
+@media(max-width:350px){#topScene{font-size:10.5px;letter-spacing:-.15px}#topSettings{letter-spacing:-.6px}}
 #topReading{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right}
 #topScene{font:normal clamp(11px,3vw,13px)/14px Arial,sans-serif;color:var(--dial);text-wrap:balance}
 #topValue{color:#ebc488;white-space:nowrap;font-size:clamp(11px,3.2vw,13px);min-width:calc(7ch + 6px);padding-left:6px;flex:none}
