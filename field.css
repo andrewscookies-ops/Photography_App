@@ -350,3 +350,41 @@ html:has(#journal[open]){overflow:hidden}
 #deleteShot{color:var(--accent);box-shadow:none;background:none;border:0}
 #journalMessage:not(:empty){position:sticky;bottom:8px;background:var(--ink);color:var(--dial);border-radius:4px;padding:12px}
 @media(max-width:360px){#journal .shotRow{grid-template-columns:48px minmax(0,1fr) 10px;gap:6px}.shotCover,.shotCover img{height:48px;width:48px}.journalBar{gap:10px}.journalBar h2{font-size:16px}}
+
+/* Reflected meter */
+#cameraMeterModal{padding:3dvh 10px;overscroll-behavior:contain}
+#cameraMeterModal .modal-content{width:100%;padding:12px;max-height:94dvh;overscroll-behavior:contain}
+.finderHeading,.finderDisplay{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.finderHeading{margin:-3px 0 9px;font:700 18px Georgia,serif}
+#cameraMeterClose{width:40px;min-height:38px;padding:4px}
+.finder{padding:5px 5px 0;background:#21221f;border:1px solid #11120f;border-radius:6px;box-shadow:0 2px 2px #1c160d33,inset 0 1px #ffffff38}
+#cameraMeterModal .phone-meter-video{aspect-ratio:3/2;max-height:36dvh;border:1px solid #090a08;border-radius:2px;background:radial-gradient(ellipse,#343732,#131512);color:#fff9e5}
+#cameraMeterVideo{background:transparent}
+.finderMarks,.finderAim{position:absolute;pointer-events:none;filter:drop-shadow(0 1px 1px #0009)}
+.finderMarks{inset:9% 7%;opacity:.86}
+.finderMarks i{position:absolute;width:8%;height:11%;border:solid currentColor;border-width:1.5px 0 0 1.5px}
+.finderMarks i:nth-child(2){right:0;transform:scaleX(-1)}
+.finderMarks i:nth-child(3){bottom:0;right:0;transform:rotate(180deg)}
+.finderMarks i:nth-child(4){bottom:0;left:0;transform:scaleY(-1)}
+.finderAim{left:50%;top:50%;transform:translate(-50%,-50%);height:47%;opacity:.86}
+#finderState{position:absolute;bottom:4%;right:12%;background:#141511b3;color:#f6edd8;font:600 10px/16px var(--mono);letter-spacing:1.2px;text-transform:uppercase;padding:0 5px;border-radius:2px}
+#finderState:before{content:'';display:inline-block;border-radius:50%;width:6px;height:6px;background:#c1b79f;margin-right:6px}
+#finderState[data-live=true]:before{background:#ff7048}
+.finderDisplay{min-height:54px;padding:4px 9px;color:#edc484;font:600 12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+#cameraMeterValue{white-space:nowrap;font-size:clamp(17px,5vw,22px);letter-spacing:-.5px}
+#cameraMeterMeta{text-align:right;color:#eee6d1;overflow-wrap:anywhere}
+#cameraMeterStatus{min-height:56px;margin:0;padding:9px 1px 4px;line-height:1.4}
+#cameraMeterModal .phone-meter-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
+#cameraMeterModal button:not(#cameraMeterClose){min-height:44px;padding-inline:5px}
+#cameraMeterTakePhoto{grid-column:1/-1}
+#cameraMeterModal .pair,#cameraMeterModal .pair button{margin-bottom:0}
+#cameraMeterModal #sampleInfo{font:12px/17px var(--mono);min-height:34px;margin:9px 0}
+#cameraMeterModal summary{cursor:pointer;padding:12px 0;color:var(--text);font:600 14px Arial,sans-serif}
+#cameraMeterModal details{border-top:1px solid var(--border);margin-top:8px}
+#savedMeterList{display:grid;gap:6px;max-height:210px;overflow:auto}
+#savedMeterList>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font:12px var(--mono)}
+#savedMeterList button{width:44px}
+#savedMeterList button.recallMeter{width:auto;flex:1;text-align:left;font:inherit;background:transparent;box-shadow:none}
+#cameraMeterModal #savedMeterList{margin-bottom:8px}
+#cameraMeterModal .finderMarks i{display:block}
+html:has(#cameraMeterModal[style*="display: flex"]){overflow:hidden}

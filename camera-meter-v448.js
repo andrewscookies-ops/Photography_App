@@ -2,27 +2,108 @@
 /* Optional phone camera meter. No images are uploaded or retained. */
 (function(){
   'use strict';
-  var stream=null, capture=null, token=0, reading=null, measuring=false;
+  var stream=null, capture=null, token=0, reading=null;
   var el=function(id){return document.getElementById(id);};
   var active=function(){return el('cameraMeterModal')?.style.display==='flex';};
-  function msg(text,bad){var e=el('cameraMeterStatus');if(e){e.textContent=text;e.style.color=bad?'#b00020':'var(--muted)';}}
-  function busy(b){measuring=b;var x=el('cameraMeterMeasure');if(x){x.disabled=b;x.textContent=b?'Measuring…':'Measure live';}}
-  function clear(){reading=null;el('cameraMeterValue').textContent='EV —';el('cameraMeterMeta').textContent='';el('cameraMeterUse').disabled=true;}
+  function msg(text,bad){var e=el('cameraMeterStatus');if(e){if(e.textContent!==text)e.textContent=text;e.style.color=bad?'var(--accent)':'var(--muted)';}}
+  let previewTimer,exposureTimer,brightness=null;
+  const sampleCanvas=document.createElement('canvas');
+  sampleCanvas.width=sampleCanvas.height=24;
+  const pixels=sampleCanvas.getContext('2d',{willReadFrequently:true});
+  function state(label,live=false){
+    el('finderState').textContent=label;
+    el('finderState').dataset.live=String(live);
+  }
+  function preview(){
+    const v=el('cameraMeterVideo');
+    if(!stream||reading||v.readyState<2||!v.videoWidth||!pixels)return;
+    const side=Math.min(v.videoWidth,v.videoHeight)*.25;
+    try{
+      pixels.drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,24,24);
+      const p=pixels.getImageData(0,0,24,24).data;
+      let sum=0;
+      for(let i=0;i<p.length;i+=4)sum+=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];
+      const level=sum*100/(255*24*24);
+      brightness=brightness===null?level:brightness*.6+level*.4;
+      el('cameraMeterValue').textContent=Math.round(brightness)+'%';
+      el('cameraMeterMeta').textContent='Preview brightness';
+      el('cameraMeterMeasure').disabled=false;
+    }catch{msg('Preview unavailable. Take a meter photo for EV.',true)}
+  }
+  function relativePreview(){
+    reading=null;el('cameraMeterUse').disabled=true;
+    msg('Live preview brightness only. Take a meter photo to get EV.');
+    preview();
+  }
+  async function sampleExposure(request){
+    if(request!==token||!active()||!capture||document.hidden)return;
+    try{
+      const photo=await capture.takePhoto({fillLightMode:'off'});
+      if(request!==token||!active())return;
+      const meta=await readPhoto(photo);
+      if(request!==token||!active())return;
+      if(!meta||!(meta.N>0&&meta.t>0&&meta.iso>0)||(meta.flash&1))return relativePreview();
+      show(meta,'Live');
+      if(!reading)return relativePreview();
+      exposureTimer=setTimeout(()=>sampleExposure(request),1500);
+    }catch{if(request===token&&active())relativePreview()}
+  }
+  let saved=[];
+  function savedList(){
+    const list=el('savedMeterList');list.replaceChildren();
+    el('savedMeterTitle').textContent='Saved readings · '+saved.length;
+    saved.forEach((sample,i)=>{
+      const row=document.createElement('div'),text=document.createElement(Number.isFinite(sample.ev)?'button':'span');
+      if(Number.isFinite(sample.ev)){
+        text.className='recallMeter';
+        text.onclick=()=>{
+          stop();clear();
+          el('cameraMeterMeta').textContent='Saved reading';
+          ready(sample.ev-offset(),'Saved');
+          el('cameraMeterModal').firstElementChild.scrollTop=0;
+        };
+      }
+      text.textContent=sample.label+' · '+new Date(sample.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      const remove=document.createElement('button');
+      remove.textContent='×';remove.setAttribute('aria-label','Delete '+text.textContent);
+      remove.onclick=()=>{
+        if(confirm('Delete this reading?'))storeSamples(saved.filter((_,n)=>n!==i));
+      };
+      row.append(text,remove);list.append(row);
+    });
+  }
+  function storeSamples(next){
+    try{localStorage.setItem('field.phoneReadings',JSON.stringify(next))}
+    catch{msg('Could not save. Check available storage.',true);return false}
+    saved=next;savedList();return true;
+  }
+  function saveReading(){
+    if(!reading&&brightness===null)return;
+    const label=reading?'EV '+reading.ev.toFixed(1):'Brightness '+Math.round(brightness)+'%';
+    if(!storeSamples([{label,at:Date.now(),ev:reading?Number(reading.ev.toFixed(1)):null},...saved]))return;
+    if(reading){samples.push(reading.raw);summarize()}
+    el('sampleInfo').textContent='Saved '+label+(reading&&samples.length>1?' · Range '+(Math.max(...samples)-Math.min(...samples)).toFixed(1)+' stops':'');
+  }
+  function clear(){reading=null;brightness=null;el('cameraMeterMeasure').disabled=true;el('cameraMeterValue').textContent='EV —';el('cameraMeterMeta').textContent='';el('cameraMeterUse').disabled=true;}
   function stop(){
     ++token;
     if(stream){stream.getTracks().forEach(function(t){try{t.stop();}catch(_){};});}
     stream=null;capture=null;
     var v=el('cameraMeterVideo');if(v){try{v.pause();}catch(_){};v.srcObject=null;}
-    busy(false);
+    clearInterval(previewTimer);clearTimeout(exposureTimer);
+    brightness=null;
+    if(!reading)clear();
+    state(reading?'Held':'Standby');
   }
-  function close(){if(el('cameraMeterModal'))el('cameraMeterModal').style.display='none';stop();}
+  function close(){el('cameraMeterModal').style.display='none';stop();clear();}
   async function open(){
+    el('cameraMeterModal').querySelectorAll('details').forEach(d=>d.open=false);
     el('cameraMeterModal').style.display='flex';samples=[];clear();summarize();msg('Requesting camera access…');
-    await start();
+    el('cameraMeterModal').firstElementChild.scrollTop=0;await start();
   }
   async function start(){
-    stop();var current=token;
-    if(!navigator.mediaDevices?.getUserMedia){msg('Camera preview is not available in this browser. Try Take meter photo instead.',true);return;}
+    stop();var current=token;state('Opening');
+    if(!navigator.mediaDevices?.getUserMedia){state('Offline');msg('Camera preview is not available in this browser. Try Take meter photo instead.',true);return;}
     try{
       var media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
       if(!active()||current!==token){media.getTracks().forEach(function(t){t.stop();});return;}
@@ -31,10 +112,17 @@
       var video=el('cameraMeterVideo');video.srcObject=stream;video.muted=true;video.setAttribute('playsinline','');
       await video.play();
       if(!active()||token!==current||reading)return;
+      track.onended=()=>{if(current===token){stop();msg('Preview stopped. Tap Restart preview to continue.')}};
       if(typeof ImageCapture==='function'){try{capture=new ImageCapture(track);}catch(_){}}
-      msg(capture?.takePhoto?'Aim at the scene, let the exposure settle, then tap Measure live.':'Preview is available, but this browser cannot read exposure from the live camera. Tap Take meter photo instead.');
+      state('Live',true);
+      preview();previewTimer=setInterval(preview,180);
+      if(capture?.takePhoto){
+        msg('Checking camera exposure data…');
+        exposureTimer=setTimeout(()=>sampleExposure(current),650);
+      }else relativePreview();
     }catch(e){
       if(!active()||token!==current||reading)return;
+      stop();state('Offline');
       if(e?.name==='NotAllowedError')msg('Camera access was denied. Enable camera permission, or use Take meter photo.',true);
       else msg('Camera preview is unavailable. You can still try Take meter photo.',true);
     }
@@ -124,7 +212,7 @@
     const low=Math.min(...values),high=Math.max(...values);
     el('sampleInfo').textContent=values.length?
       values.length+' readings · Shadows '+low.toFixed(1)+' · Highlights '+high.toFixed(1)+' · Range '+(high-low).toFixed(1)+' stops':
-      'Aim separately at shadow and highlight areas to compare them.';
+      'Save readings to compare light.';
     el('useMean').disabled=!values.length;
   }
   function ready(raw,origin){
@@ -133,39 +221,26 @@
     el('cameraMeterValue').textContent='EV '+ev.toFixed(1);
     const valid=ev>=-4&&ev<=16;
     el('cameraMeterUse').disabled=!valid;
-    msg(valid?'Reading held. Use this value or meter another area.':'Outside the meter range (−4 to 16 EV). This value cannot be applied.',!valid);
-    summarize();
+    el('cameraMeterMeasure').disabled=false;
+    state(origin==='Live'?'Live':origin,origin==='Live');
+    msg(valid?(origin==='Live'?'Live EV · Save a reading or apply it to the meter.':'Reading ready. Save it or apply it to the meter.'):'Outside the meter range (−4 to 16 EV).',!valid);
   }
   function show(meta,origin){
     var N=Number(meta?.N),t=Number(meta?.t),iso=Number(meta?.iso);
     if(Number.isFinite(meta?.flash) && (meta.flash&1)){msg('Flash fired, so this cannot be treated as an ambient-light reading. Try again without flash.',true);return;}
     if(!(N>0&&t>0&&iso>0)){
       var available=[];if(N>0)available.push('f/'+N.toFixed(1));if(t>0)available.push('shutter available');if(iso>0)available.push('ISO '+Math.round(iso));
-      el('cameraMeterMeta').textContent=available.length?'Partial camera metadata: '+available.join(' • '):'No usable exposure metadata was found.';
-      msg('This camera/browser did not provide all three settings (aperture, shutter, ISO). The app cannot calculate a trustworthy EV from brightness alone. Try Take meter photo or use the scene slider.',true);
+      el('cameraMeterMeta').textContent='Incomplete photo data';
+      msg('Missing aperture, shutter or ISO. Try another photo or enter the settings below.',true);
       return;
     }
     var bias=Number.isFinite(meta.exposureBias)?meta.exposureBias:0;
     var ev=Math.log2(N*N/t)-Math.log2(iso/100)+bias;
     if(!Number.isFinite(ev)){msg('The exposure data was invalid. Try another reading.',true);return;}
-    samples.push(ev);
-    el('cameraMeterValue').textContent='EV '+ev.toFixed(1);
+
     var shutter=t>=1?t.toFixed(2)+' s':'1/'+Math.round(1/t)+' s';
-    el('cameraMeterMeta').textContent=origin+': f/'+N.toFixed(1)+' • '+shutter+' • ISO '+Math.round(iso)+(bias?(' • compensation '+(bias>0?'+':'')+bias.toFixed(1)):'')+' • EV100';
+    el('cameraMeterMeta').textContent='f/'+N.toFixed(1)+' · '+shutter+' · ISO '+Math.round(iso)+(bias?(' · '+(bias>0?'+':'')+bias.toFixed(1)+' EV'):'');
     ready(ev,origin);
-  }
-  async function measure(){
-    if(measuring)return;
-    if(!capture?.takePhoto){msg('Live exposure metadata is not supported in this browser. Try Take meter photo instead.',true);return;}
-    const request=token;busy(true);clear();msg('Measuring phone camera exposure…');
-    try{
-      var photo=await capture.takePhoto();
-      var meta=await readPhoto(photo);
-      if(!active()||request!==token)return;
-      show(meta,'Live camera');
-    }catch(e){
-      if(active()&&request===token)msg('Could not extract exposure settings from the live camera. Try Take meter photo instead.',true);
-    }finally{if(request===token)busy(false);}
   }
   async function fileChanged(){
     var input=this, file=input?.files?.[0];
@@ -203,14 +278,17 @@
       <div class="fieldGroup">
         <div class="pair"><button id="retryCamera">Restart preview</button><button id="pickPhoto">Open photo</button></div>
         <input hidden type="file" id="phonePhoto" accept="image/*,.heic,.heif">
-        <p id="sampleInfo" class="sub"></p>
-        <div class="pair"><button id="useMean">Average EV</button><button id="clearSamples">Clear readings</button></div>
+        <p id="sampleInfo" class="sub" role="status"></p>
+        <details><summary id="savedMeterTitle">Saved readings</summary><div id="savedMeterList"></div></details>
+        <div class="pair"><button id="useMean">Average EV</button><button id="clearSamples">Reset average</button></div>
         <details><summary>Calibration &amp; manual entry</summary>
         <label>Phone correction in stops<input id="phoneOffset" type="number" min="-4" max="4" step=".1" value="0"></label>
         <p class="sub">If the phone reads 12 and your meter reads 12.5, enter +0.5. The correction applies to all phone readings.</p>
         <div class="trio"><label>ISO<input id="phoneIso" type="number" min="1"></label><label>f-stop<input id="phoneN" type="number" step="any" min=".1"></label><label>Shutter<input id="phoneT" placeholder="1/125"></label></div>
         <button id="manualPhone">Read from photo settings</button></details>
       </div>`);
+    try{saved=JSON.parse(localStorage.getItem('field.phoneReadings')||'[]')}catch{}
+    savedList();
     try{el('phoneOffset').value=localStorage.phoneCorrection||0;}catch(_){}
     el('phoneOffset').onchange=()=>{
       el('phoneOffset').value=offset();
@@ -218,23 +296,24 @@
       if(reading)ready(reading.raw,reading.origin);
       summarize();
     };
-    el('retryCamera').onclick=()=>{clear();start();};
+    el('retryCamera').onclick=()=>{clear();msg('Starting preview…');start();};
     el('phonePhoto').onchange=fileChanged;
     el('pickPhoto').onclick=()=>{stop();el('phonePhoto').click();};
     el('manualPhone').onclick=()=>{
-      clear();
+      stop();clear();
       show({N:+el('phoneN').value,iso:+el('phoneIso').value,t:parseShutterText(el('phoneT').value)},'Manual');
     };
     el('useMean').onclick=()=>{
       if(!samples.length)return;
+      stop();
       el('cameraMeterMeta').textContent='Mean of '+samples.length+' EV readings';
       ready(samples.reduce((sum,x)=>sum+x,0)/samples.length,'Mean');
     };
-    el('clearSamples').onclick=()=>{samples=[];clear();summarize();msg('Ready for a new reading.');};
+    el('clearSamples').onclick=()=>{samples=[];summarize();};
 
     el('cameraMeterOpen')?.addEventListener('click',open);
     el('cameraMeterClose')?.addEventListener('click',close);
-    el('cameraMeterMeasure')?.addEventListener('click',measure);
+    el('cameraMeterMeasure')?.addEventListener('click',saveReading);
     el('cameraMeterTakePhoto')?.addEventListener('click',takePhoto);
     el('cameraMeterFile')?.addEventListener('change',fileChanged);
     el('cameraMeterUse')?.addEventListener('click',apply);

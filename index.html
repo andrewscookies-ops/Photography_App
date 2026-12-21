@@ -415,7 +415,7 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=532">
+<link rel="stylesheet" href="field.css?v=533">
 </head>
 <body>
 <header>
@@ -488,31 +488,37 @@
 <!-- Optional Phone Camera Meter -->
 <div id="cameraMeterModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cameraMeterTitle" style="display:none">
   <div class="modal-content" style="max-width:550px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-      <div id="cameraMeterTitle" style="font-weight:650">Phone Camera Light Meter</div>
-      <button type="button" class="icon-btn" id="cameraMeterClose" style="width:auto" aria-label="Close camera meter">✕</button>
+    <div class="finderHeading">
+      <div id="cameraMeterTitle">Camera meter</div>
+      <button type="button" class="icon-btn" id="cameraMeterClose" aria-label="Close camera meter">✕</button>
     </div>
-    <p class="sub" style="font-size:13px;line-height:1.45;margin:0 0 10px">
-      Point your camera at the scene. This is a reflected-light reading; the center circle helps with aiming, but your phone may meter a wider area.
-    </p>
-    <div class="phone-meter-video">
-      <video id="cameraMeterVideo" playsinline muted autoplay aria-label="Rear camera preview"></video>
-      <div class="phone-meter-reticle" aria-hidden="true"></div>
+    <div class="finder">
+      <div class="phone-meter-video">
+        <video id="cameraMeterVideo" playsinline muted autoplay aria-label="Rear camera preview"></video>
+        <div class="finderMarks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <svg class="finderAim" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="50" cy="50" r="33" stroke-dasharray="1 3"/>
+          <circle cx="50" cy="50" r="28"/>
+          <path d="M4 50h13m66 0h13M50 4v13m0 66v13M43 50h14m-7-7v14"/>
+        </svg>
+        <div id="finderState">Standby</div>
+      </div>
+      <div class="finderDisplay">
+        <div id="cameraMeterValue">EV —</div>
+        <div id="cameraMeterMeta">Reflected light</div>
+      </div>
     </div>
-    <div class="phone-meter-reading">
-      <div id="cameraMeterValue" class="phone-meter-value">EV —</div>
-      <div id="cameraMeterStatus" class="phone-meter-status" role="status">Camera has not been opened.</div>
-      <div id="cameraMeterMeta" class="phone-meter-meta"></div>
-    </div>
+    <div id="cameraMeterStatus" class="phone-meter-status" role="status"></div>
     <div class="phone-meter-actions">
-      <button type="button" id="cameraMeterMeasure">Measure live</button>
-      <button type="button" id="cameraMeterTakePhoto">Take meter photo</button>
+      <button type="button" id="cameraMeterMeasure" disabled>Save reading</button>
       <button type="button" id="cameraMeterUse" disabled>Use reading</button>
+      <button type="button" id="cameraMeterTakePhoto">Take meter photo</button>
     </div>
     <input type="file" id="cameraMeterFile" accept="image/*,.heic,.heif" capture="environment" style="display:none" aria-label="Take photo for light measurement">
-    <p class="phone-meter-caveat">
-      On some phones, Take meter photo provides exposure information that live preview cannot. EV is calculated from the phone’s recorded aperture, shutter, and ISO—not from screen brightness. If the browser hides those settings, no invented EV is shown. The reading is an estimate based on the phone’s reflected-light autoexposure. Photos stay on your device and are never uploaded.
-    </p>
+    <details class="phone-meter-caveat"><summary>How the meter works</summary>
+      <p>EV uses the camera’s recorded aperture, shutter speed and ISO. The phone may meter a wider area than the aiming circle. On supported devices, the meter samples photos locally while open. It keeps only the numbers.</p>
+      <p>Preview brightness measures the center of the video after the phone adjusts exposure. It cannot tell you the scene’s EV. Take or open a photo with exposure data for an EV reading.</p>
+    </details>
   </div>
 </div>
 <!-- Install / Home Screen Modal -->
@@ -554,7 +560,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.32 — December 2026<br><br>
+      Version 5.0.33 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew Harris<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -3132,7 +3138,7 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 </script>
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
-<script src="camera-meter-v448.js?v=500"></script>
+<script src="camera-meter-v448.js?v=533"></script>
 <script src="history.js?v=526"></script>
 <script src="field.js?v=532"></script>
 </body>
