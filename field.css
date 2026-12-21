@@ -190,3 +190,5 @@ header #openShare{display:grid;place-items:center}
 #shareStatus:not(:empty){margin-top:12px}
 @media(max-width:390px){body header{padding-inline:9px}body header>div:last-child{gap:4px!important}header h1{font-size:17px}}
 @media(max-width:340px){header h1{font-size:16px}header h1:before{display:none}body header .icon-btn{width:32px!important}}
+#meterOffset{line-height:16px}
+#stopNote{display:block;color:var(--dial);opacity:.8;font:italic 12px/15px Arial,sans-serif}

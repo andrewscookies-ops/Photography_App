@@ -25,7 +25,7 @@ wrap.insertAdjacentHTML('afterbegin',`
   </div>
   <div id="scale" role="meter" aria-label="Exposure relative to target" aria-valuemin="-3" aria-valuemax="3"><i></i></div>
   <div class="rail marks"><span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span></div>
-  <div class="rail"><span id="deviation"></span><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
+  <div class="rail"><div id="meterOffset"><span id="deviation"></span><small id="stopNote" hidden>Between stops</small></div><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
   <div id="gearSummary"><span id="gearLine"></span></div><div id="panelActions"></div>
 </section>
 <div id="isoPanel" class="card" hidden></div>`);
@@ -168,6 +168,7 @@ function render(limited){
   $('scale').style.setProperty('--pin',Math.min(100,Math.max(0,50+err*100/6))+'%');
   $('scale').setAttribute('aria-valuenow',Math.min(3,Math.max(-3,err)).toFixed(2));
   set('deviation',Math.abs(err)<.15?'On target':signed(err)+' EV '+(err>0?'over':'under'));
+  $('stopNote').hidden=limited||Math.abs(err)<.15;
   set('zero','EV '+signed(thirds/3));
   set('gearLine',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join('  /  ')||'No gear selected');
   set('output',pairText(r));set('headerRecommendation',pairText(r));
