@@ -395,8 +395,35 @@ const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
 const looks=[
  ['Background',['Sharp','Mostly sharp','Balanced','Soft','Very soft']],
  ['Motion',['Motion blur','Slight blur','Balanced','Sharp','Freeze action']],
- ['Auto ISO',['Favor low','Lower','Balanced','Higher','Favor high']]
+ ['Grain / noise',['Clean','Fine','Balanced','Grainy','Gritty']]
 ];
+// Use one scene at every step so the only difference is texture.
+function textureSample(i){
+ const canvas=document.createElement('canvas');
+ canvas.width=120;canvas.height=80;
+ canvas.setAttribute('aria-hidden','true');
+ const ctx=canvas.getContext('2d');
+ const sky=ctx.createLinearGradient(0,0,0,80);
+ sky.addColorStop(0,'#83959a');sky.addColorStop(.62,'#f1d29e');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,120,80);
+ ctx.fillStyle='#fff0ca';ctx.beginPath();ctx.arc(75,32,13,0,Math.PI*2);ctx.fill();
+ for(const [color,path] of [['#8c8573','M0 48L26 28 59 49 95 34 120 44V80H0Z'],['#535e56','M0 47L24 41 64 59 100 44 120 46V80H0Z'],['#2d3735','M0 56Q40 72 84 55L120 51V80H0Z']]){
+   ctx.fillStyle=color;ctx.fill(new Path2D(path));
+ }
+ const pixels=ctx.getImageData(0,0,120,80);
+ let seed=32;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const size=[1,1,1,2,2][i];
+ for(let y=0;y<80;y+=size)for(let x=0;x<120;x+=size){
+   const noise=(random()+random()-1)*[0,24,52,58,98][i];
+   for(let dy=y;dy<Math.min(80,y+size);dy++)for(let dx=x;dx<x+size;dx++){
+     const offset=4*(dy*120+dx);
+     for(let c=0;c<3;c++)pixels.data[offset+c]+=noise;
+   }
+ }
+ ctx.putImageData(pixels,0,0);
+ return canvas;
+}
 function intentFrame(row,i){
  const blur=[0,.55,1.2,2.1,3.5][i];
  const trail=[4,2.4,1,.45,0][i];
@@ -426,12 +453,12 @@ segments.forEach((id,row)=>{
  strip.setAttribute('role','group');
  strip.setAttribute('aria-label',title);
  strip.insertAdjacentHTML('beforebegin',`<div class="lookTitle"><strong>${title}</strong><span id="${id}Choice"></span></div>`);
- strip.insertAdjacentHTML('afterend',`<div class="lookEnds"><span>${row===2?'Less noise':names[0]}</span><span>${row===2?'More sensitivity':names[4]}</span></div>`);
+ strip.insertAdjacentHTML('afterend',`<div class="lookEnds"><span>${names[0]}</span><span>${names[4]}</span></div>`);
  [...strip.children].forEach((b,i)=>{
    b.setAttribute('aria-label',names[i]);
    b.title=names[i];
    if(row<2)b.innerHTML=intentFrame(row,i);
-   else b.innerHTML='<i aria-hidden="true" style="--level:'+((i+1)*4)+'px"></i>';
+   else b.replaceChildren(textureSample(i));
  });
 });
 $('ciGrainSeg').parentElement.insertAdjacentHTML('afterend','<div class="sub" id="fixedTexture"></div>');
@@ -449,10 +476,16 @@ on('resetIntent',()=>{
  updateCISummary();recalc();
 });
 function renderIntent(r){
- const fixed=!auto();
- $('ciGrainSeg').parentElement.hidden=fixed;
+ const film=currentCaptureMode()==='film',fixed=!auto();
+ const texture=$('ciGrainSeg'),label=currentGrainLabel();
+ texture.previousElementSibling.firstElementChild.textContent=label;
+ texture.setAttribute('aria-label',label);
  $('fixedTexture').hidden=!fixed;
- if(fixed)set('fixedTexture',currentCaptureMode()==='film'?'Film · ISO '+r.iso+' · Grain depends on the film stock.':'ISO '+r.iso+' is fixed. Enable Auto ISO to adjust sensitivity.');
+ if(fixed){
+   const tips=film?['Choose a fine-grain film for a smoother look.','Try a fine-grain film in good light.','Grain depends on your film and processing.','Try a grainier film stock on your next roll.','Try a coarse-grained film on your next roll.']:
+    ['Use a lower ISO or add light.','Try a slightly lower ISO.','Enable Auto ISO to follow this preference.','A higher ISO can add noise.','Try higher ISO or add texture in editing.'];
+   set('fixedTexture',tips[Math.round(getCI().grain*4)]);
+ }
  const locked=['AM'.includes(mode),'SM'.includes(mode),false];
  segments.forEach((id,row)=>{
    const strip=$(id);
