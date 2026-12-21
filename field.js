@@ -26,7 +26,7 @@ wrap.insertAdjacentHTML('afterbegin',`
   <div id="scale" role="meter" aria-label="Exposure relative to target" aria-valuemin="-3" aria-valuemax="3"><i></i></div>
   <div class="rail marks"><span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span></div>
   <div class="rail"><span id="deviation"></span><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
-  <div id="gearLine"></div><div id="panelActions"></div>
+  <div id="gearSummary"><span id="gearLine"></span></div><div id="panelActions"></div>
 </section>
 <div id="isoPanel" class="card" hidden></div>`);
 $('isoPanel').append($('quickISOGroup'));
@@ -43,7 +43,8 @@ document.querySelector('#evDescriptor .ev-numeric').append($('calBtn'));
 const gearBtn=document.querySelector('.dashboard-actions button');
 gearBtn.id='gearToggle';
 const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle','gearCard']];
-$('panelActions').append($('whyToggle'),$('altToggle'),gearBtn);
+$('gearSummary').append($('whyToggle'));
+$('panelActions').append(gearBtn,$('altToggle'));
 $('isoPanel').after($('recommendedCard'),$('gearCard'));
 for(const [trigger,panel] of panels){
  const b=$(trigger);
@@ -215,6 +216,7 @@ window.recalc=function(){
       for(const v of [row.iso,'f/'+row.N,fmtSh(row.t)])tr.insertCell().textContent=v;
     }
   }
+  if(!rows.length&&$('altToggle').getAttribute('aria-expanded')==='true')$('altToggle').click();
   $('altToggle').disabled=!rows.length;
   $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
   render();

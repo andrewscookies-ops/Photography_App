@@ -56,7 +56,10 @@ a{color:var(--accent)}
 #comp{gap:0}
 #comp button{padding:5px 10px;min-width:37px}
 #comp #zero{font-size:13px;min-width:76px}
-#gearLine{border-top:1px solid #ffffff34;padding-top:9px;margin-top:9px;letter-spacing:0;opacity:.8;text-transform:none;overflow-wrap:anywhere}
+#gearSummary{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff34;margin-top:8px;padding-top:2px}
+#gearSummary #whyToggle{font:italic 13px Arial,sans-serif;text-underline-offset:3px;white-space:nowrap;color:var(--dial);padding:10px 0}
+#gearSummary #whyToggle:hover,#gearSummary #whyToggle[aria-expanded=true]{color:var(--pointer)}
+#gearLine{letter-spacing:0;opacity:.8;text-transform:none;overflow-wrap:anywhere}
 #lightCard{position:relative}
 #lightCard .section-header{margin-bottom:4px}
 /* A recessed strip under the engraved divisions. */
@@ -117,7 +120,10 @@ a{color:var(--accent)}
 .wrap{padding-top:12px}
 #night{margin:0;display:grid;place-items:center}
 #night[aria-pressed=true] svg{fill:currentColor}
-#panelActions{display:flex;gap:6px;margin-top:9px}
+#panelActions{display:grid;grid-template-columns:1fr 1.35fr;gap:8px;margin-top:1px}
+#instrument #panelActions #altToggle{display:flex;align-items:center;justify-content:space-between;padding-inline:12px;background:#0003;box-shadow:inset 0 2px 3px #0003;color:var(--dial)}
+#altToggle:after{content:"";height:6px;width:6px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}
+#altToggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg);color:var(--pointer)}
 #instrument #panelActions button{flex:1 1 auto;font:600 12px Arial,sans-serif;padding:5px;min-height:34px;box-shadow:inset 0 1px #fff1;background:#ffffff08}
 #instrument #panelActions button[aria-expanded=true]{background:var(--dial);color:var(--ink)}
 #recommendedCard:not(:has(#whyDetails[style*="block"],#altSection[style*="block"],#warning:not(:empty))){display:none}
