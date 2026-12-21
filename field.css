@@ -204,10 +204,10 @@ a{color:var(--accent)}
 #creativeCard label{color:var(--muted)!important}
 #fieldBook{margin-bottom:0;border-radius:6px 6px 0 0;padding:0 14px}
 #advancedDrawer.more-tools-v445{margin-top:0;border-radius:0 0 6px 6px;border-top:0;padding-top:0}
-#fieldBook summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 6px;min-height:48px}
-#fieldBook summary::-webkit-details-marker{display:none}
-#fieldBook summary:before{content:'›';width:18px;text-align:center;color:var(--muted);font-size:20px}
-#fieldBook details[open]>summary:before{transform:rotate(90deg)}
+:is(#fieldBook,#previewPanel) summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 6px;min-height:48px}
+:is(#fieldBook,#previewPanel) summary::-webkit-details-marker{display:none}
+:is(#fieldBook,#previewPanel) summary:before{content:'›';width:18px;text-align:center;color:var(--muted);font-size:20px}
+#fieldBook details[open]>summary:before,#previewPanel[open]>summary:before{transform:rotate(90deg)}
 @media(max-width:370px){#evDescriptor .ev-numeric{gap:5px}#evDescriptor .ev-numeric input{width:65px;padding-inline:2px}#evDescriptor #evInput{width:48px}#evDescriptor #calBtn{padding:4px!important;font-size:12px}}
 #instrument #panelActions button{width:auto;flex:1 1 max-content;white-space:nowrap}
 @media(max-width:350px){#instrument #panelActions button{font-size:11px;padding-inline:3px}}
@@ -331,7 +331,10 @@ body:has(#topAdjust:not([hidden])) .wrap :is(input,select,button,summary,details
 /* Exposure history */
 #fieldBook{padding:0 12px}
 #previewPanel summary{font-size:15px;font-weight:600}
-#previewPanel[open]{margin-bottom:14px}
+#previewPanel{padding:0 12px;font-variant-numeric:tabular-nums}
+#previewPanel #preview{display:block;border-radius:4px}
+#previewPanel #previewCaption{margin:9px 0 6px;font-size:13px}
+#previewPanel #lesson{margin:0 0 12px;font-size:14px}
 #advancedDrawer h3,.toolScreen h3{font:600 11px var(--mono);letter-spacing:1.3px;color:var(--muted);text-transform:uppercase;margin:0;padding:18px 0 8px}
 #advancedDrawer.more-tools-v445 summary{font-size:15px;font-weight:600}
 #advancedDrawer .fieldGroup{font-size:14px}
@@ -436,9 +439,9 @@ html:has(:is(#journal,.toolScreen)[open]){overflow:hidden}
 html:has(#cameraMeterModal[style*="display: flex"]){overflow:hidden}
 
 /* Give touch feedback only while pressed. Mobile hover can persist after a tap. */
-:is(#fieldBook,#advancedDrawer) summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-:is(#fieldBook,#advancedDrawer) summary:active{background:var(--rowHover)}
-:is(#fieldBook,#advancedDrawer) summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:is(#previewPanel,#fieldBook,#advancedDrawer) summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:is(#previewPanel,#fieldBook,#advancedDrawer) summary:active{background:var(--rowHover)}
+:is(#previewPanel,#fieldBook,#advancedDrawer) summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* Match native controls to the app override, including when the OS differs. */
 :root[data-theme=light]{color-scheme:light}

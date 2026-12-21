@@ -97,8 +97,7 @@ $('autoISOHint').setAttribute('aria-live','polite');
 add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48"></label></div>
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
 $('advancedToggle').insertAdjacentHTML('beforebegin',`
-<div id="fieldBook" class="card fieldGroup">
-<details id="previewPanel"><summary>Exposure preview</summary>
+<details id="previewPanel" class="card fieldGroup" open><summary>Exposure preview</summary>
 <svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
 <defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion" x="-60%" width="220%"><feGaussianBlur id="trail" stdDeviation="0"/></filter>
 <filter id="cameraShake"><feGaussianBlur id="previewShake" edgeMode="duplicate" stdDeviation="0"/></filter></defs>
@@ -115,6 +114,7 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <p class="sub" id="previewCaption"></p><p id="lesson"></p>
 </details>
 
+<div id="fieldBook" class="card fieldGroup">
 <section id="rollPanel">
 <div class="rollMeter"><small>Current exposure</small><b id="rollExposure"></b><span id="rollGear"></span></div>
 <div id="newRoll"><div class="pair"><label>Film stock<select id="stock"></select></label><label>Frames<input id="capacity" type="number" min="1" max="999" value="36" list="sizes"></label></div>
@@ -411,7 +411,7 @@ let pairs=[];
 function readingAnchor(){
   if(pinnedTrack.hidden||topMeter.hidden||restoring)return;
   const edge=pinnedTrack.getBoundingClientRect().bottom;
-  const controls=wrap.querySelectorAll('#evInput,#creativeToggle,.intent-row,#expert,#fieldBook summary,#advancedDrawer summary,#incidentDial,#advancedDrawer .mt-grid,#fieldBook .pair');
+  const controls=wrap.querySelectorAll('#evInput,#creativeToggle,.intent-row,#previewPanel summary,#expert,#fieldBook summary,#advancedDrawer summary,#incidentDial,#advancedDrawer .mt-grid,#fieldBook .pair');
   for(const el of controls){
     const rect=el.getBoundingClientRect();
     if(rect.top>=innerHeight)break;
