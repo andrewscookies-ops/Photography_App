@@ -100,8 +100,9 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div id="fieldBook" class="card fieldGroup">
 <details id="previewPanel"><summary>Exposure preview</summary>
 <svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
-<defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion" x="-60%" width="220%"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
-<rect width="320" height="126" fill="#e5ceb0"/>
+<defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion" x="-60%" width="220%"><feGaussianBlur id="trail" stdDeviation="0"/></filter>
+<filter id="cameraShake"><feGaussianBlur id="previewShake" edgeMode="duplicate" stdDeviation="0"/></filter></defs>
+<g filter="url(#cameraShake)"><rect width="320" height="126" fill="#e5ceb0"/>
 <g data-layer="road"><g filter="url(#depth)"><circle cx="237" cy="33" r="23" fill="#fff6ce"/>
 <path d="M-65 87H-10L55 24 90 52 152 9 240 78 294 40 340 90H385V130H-65" fill="#7e9086"/>
 <path d="M-65 95H-10L40 61 68 77 110 45 235 103 330 65H385V130H-65" fill="#425951"/></g>
@@ -110,8 +111,8 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <path stroke="#293d39" stroke-width="4" d="M17 90V68M63 90V76M245 90V69M296 90V74"/></g>
 <g data-layer="car" filter="url(#motion)"><path d="M91 101V85L115 80 128 65H162L180 80 202 85V101Z" fill="#ae3822"/>
 <path d="M122 80L132 69H158L172 80" fill="#292927"/>
-<circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
-<p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
+<circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></g></svg>
+<p class="sub" id="previewCaption"></p><p id="lesson"></p>
 </details>
 
 <section id="rollPanel">
@@ -213,6 +214,7 @@ for(const [id,title] of Object.entries({mtIncident:'Incident meter',mtDof:'Depth
 let mode='P',thirds=0,shift=0,apertures=[],times=[],lastGear='',restoring=false;
 const camera=()=>findCameraByName(val('cameraSelect'));
 const lens=()=>findLensByName(val('lensSelect'));
+const motionTimes=[1/15,1/30,1/125,1/500,1/1000];
 const focal=()=>lens()?focalValueForLens(lens()):+val('focalInput')||50;
 const auto=()=>$('isoAutoBtn').getAttribute('aria-pressed')==='true'&&currentCaptureMode()!=='film';
 const near=(list,x)=>list.reduce((a,b)=>Math.abs(Math.log2(a/x))<Math.abs(Math.log2(b/x))?a:b);
@@ -360,7 +362,7 @@ function chooseExposure(ev,iso,locks,available){
   const maxEV=evFromExposure(stops.at(-1),speeds.at(-1),iso);
   const desiredN=[Math.min(16,stops.at(-1)),11,8,4,stops[0]][Math.round(ci.blur*4)];
   const targetN=Math.min(stops.at(-1),Math.max(stops[0],desiredN));
-  const targetT=[1/15,1/30,1/125,1/500,1/1000][Math.round(ci.freeze*4)]
+  const targetT=motionTimes[Math.round(ci.freeze*4)]
     *Math.max(.25,Math.min(4,50/mm))*(ci.panning?3:1);
   const handheld=!ci.tripod&&!ci.panning&&ci.freeze>=.5;
   const steady=1/Math.max(60,2*mm);
@@ -445,7 +447,7 @@ window.recalc=function(){
     warnings.push(constraint+' · '+Math.abs(delta).toFixed(1)+' stops '+(delta>0?'over. ':'under. ')+action);
   }
   const ci=getCI();
-  const slow=!ci.tripod&&!ci.panning&&t>1/Math.max(30,focal())*1.1;
+  const slow=!ci.tripod&&!ci.panning&&t>shakeThreshold(focal());
   if(slow)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
   if(mode==='M'&&auto())warnings.push('Auto ISO is active. Tap ISO for full manual control.');
   const shortWarning=limited
@@ -578,8 +580,7 @@ function intentFrame(row,i){
   <path fill="#425955" d="M-4 21L9 31l11-10 12 10 20-14 12 5v20H-4Z"/>
   <path fill="#263f39" d="M9 17l-6 14h4l-5 6h15l-6-6h4Zm40 5-8 16h16Z"/></g>
   <path fill="#2c2923" stroke="#f9e3b7" stroke-width=".9" d="M18 42l2-11q1-4 7-5v-3a6 6 0 1 1 6 0v3q6 1 7 5l2 11Z"/>`:
-  `<filter id="${id}" x="-50%" width="200%"><feGaussianBlur stdDeviation="${trail} 0"/></filter>
-  <g data-layer="road"><circle cx="11" cy="9" r="5" fill="#efb35e"/>
+  `<g data-layer="road"><circle cx="11" cy="9" r="5" fill="#efb35e"/>
   <path fill="#97a7a0" d="M-16 19H0l16-7 16 7L49 9l11 6h16v15H-16Z"/>
   <path fill="#59625e" d="M-16 26H76v14H-16z"/><path stroke="#f8dfaa" stroke-width="1.5" stroke-dasharray="10 6" d="M-16 35H76"/>
   <path stroke="#455d54" stroke-width="2" d="M5 26V17M15 26V15M47 26V13M55 26V18"/></g>
@@ -588,7 +589,9 @@ function intentFrame(row,i){
   <path fill="#f5ead0" d="M20 19l4-5h4v5Zm10 0v-5h5l6 5zM46 22h5v2h-5z"/>
   <path stroke="#efbb69" d="M12 25h38"/>
   <g fill="#e7d5b0" stroke="#282722" stroke-width="3"><circle cx="20" cy="28" r="3"/><circle cx="42" cy="28" r="3"/></g></g>`;
- return `<svg aria-hidden="true" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice"><rect width="60" height="40" fill="#e9dec0"/>${scene}</svg>`;
+ const artwork=row===1?`<defs><filter id="${id}" x="-50%" width="200%"><feGaussianBlur stdDeviation="${trail} 0"/></filter>
+ <filter id="${id}Shake"><feGaussianBlur data-shake="" edgeMode="duplicate" stdDeviation="0"/></filter></defs><g filter="url(#${id}Shake)">${scene}</g>`:scene;
+ return `<svg aria-hidden="true" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice"><rect width="60" height="40" fill="#e9dec0"/>${artwork}</svg>`;
 }
 segments.forEach((id,row)=>{
  const strip=$(id),[title,names]=looks[row];
@@ -624,11 +627,30 @@ function setMotionLayer(svg,id,pan){
  (pan?car:road).removeAttribute('filter');
  (pan?road:car).setAttribute('filter','url(#'+id+')');
 }
-function renderPanning(pan){
+// Shake moves the entire frame. Tracking and depth of field are separate.
+function shakeThreshold(mm){return 1.1/Math.max(30,mm)}
+function cameraShake(seconds,mm,ci,scale){
+ if(ci.tripod)return '0';
+ const stops=Math.max(0,Math.log2(seconds/shakeThreshold(mm)));
+ if(!stops)return '0';
+ const amount=Math.min(2,stops*.65)*scale;
+ return ci.panning?'0 '+amount*.4:amount*.65+' '+amount;
+}
+function renderMotion(ci,r){
+ const pan=ci.panning;
+ const shake=cameraShake(r.t,focal(),ci,2.5);
+ $('previewShake').setAttribute('stdDeviation',shake);
+ const caption=ci.tripod
+   ?(pan?'Tripod pan · Steady tracking keeps the car sharp as the background streaks.':'Tripod · The camera stays still. A slower shutter blurs the moving car.')
+   :pan?'Panning · Follow the car to streak the background.':
+    shake!=='0'?'Handheld · At this speed, camera shake can soften the whole scene.':'Handheld · This speed limits camera shake.';
+ set('previewCaption',caption);
+ $('preview').setAttribute('aria-label',caption);
  const strip=$('ciMoveSeg');
- if(strip.dataset.panning===String(pan))return;
- strip.dataset.panning=String(pan);
- const title=pan?'Panning':'Motion';
+ const support=ci.tripod?(pan?'Tripod pan':'Tripod'):(pan?'Panning':'Handheld');
+ if(strip.dataset.support===support)return;
+ strip.dataset.support=support;
+ const title=ci.tripod?support:pan?'Panning':'Motion';
  const names=pan?['Long streaks','Soft streaks','Balanced','Nearly sharp','Still background']:looks[1][1];
  strip.previousElementSibling.firstElementChild.textContent=title;
  strip.setAttribute('aria-label',title);
@@ -637,14 +659,16 @@ function renderPanning(pan){
  [...strip.children].forEach((button,i)=>{
    const svg=button.querySelector('svg');
    setMotionLayer(svg,svg.querySelector('filter').id,pan);
+   // The strip illustrates the five reference speeds at 50 mm.
+   svg.querySelector('[data-shake]').setAttribute('stdDeviation',cameraShake(motionTimes[i]*(pan?3:1),50,ci,1));
    button.title=names[i];
    button.setAttribute('aria-label',names[i]);
  });
  setMotionLayer($('preview'),'motion',pan);
- $('preview').setAttribute('aria-label',pan?'Panning with a sharp car and horizontal background motion':'Moving car against a stationary landscape');
 }
 function renderIntent(r){
- renderPanning(getCI().panning);
+ const ci=getCI();
+ renderMotion(ci,r);
  const film=currentCaptureMode()==='film',fixed=!auto();
  const texture=$('ciGrainSeg'),label=currentGrainLabel();
  texture.previousElementSibling.firstElementChild.textContent=label;
@@ -663,10 +687,9 @@ function renderIntent(r){
    const value=[ 'f/'+r.N,fmtSh(r.t),'ISO '+r.iso ][row];
    set(id+'Choice',(locked[row]?'Locked':name)+' · '+value);
  });
- const ci=getCI();
  const note=mode!=='P'?'Choose P to let the meter adjust both dials.':
    ci.panning?'Follow your subject as you shoot to streak the background.':
-   ci.tripod?'A tripod steadies the camera during longer exposures.':
+   ci.tripod?'A tripod steadies the scene. Use a faster shutter to freeze the car.':
    ci.freeze<.5?'Keep the camera still to blur only the moving subject.':'';
  $('intentNote').hidden=!note;
  set('intentNote',note);
