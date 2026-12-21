@@ -100,13 +100,15 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <div id="fieldBook" class="card fieldGroup">
 <details id="previewPanel"><summary>Exposure preview</summary>
 <svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
-<defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
+<defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion" x="-60%" width="220%"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
 <rect width="320" height="126" fill="#e5ceb0"/>
-<g filter="url(#depth)"><circle cx="237" cy="33" r="23" fill="#fff6ce"/>
-<path d="M-10 87L55 24 90 52 152 9 240 78 294 40 340 90V130H-10" fill="#7e9086"/>
-<path d="M-10 95L40 61 68 77 110 45 235 103 330 65V130H-10" fill="#425951"/></g>
-<path d="M0 96H320V126H0" fill="#b2a48b"/><path d="M0 116H320" stroke="#fcf3d7" stroke-width="2" stroke-dasharray="23 14"/>
-<g filter="url(#motion)"><path d="M91 101V85L115 80 128 65H162L180 80 202 85V101Z" fill="#ae3822"/>
+<g data-layer="road"><g filter="url(#depth)"><circle cx="237" cy="33" r="23" fill="#fff6ce"/>
+<path d="M-65 87H-10L55 24 90 52 152 9 240 78 294 40 340 90H385V130H-65" fill="#7e9086"/>
+<path d="M-65 95H-10L40 61 68 77 110 45 235 103 330 65H385V130H-65" fill="#425951"/></g>
+<path d="M-65 96H385V126H-65" fill="#b2a48b"/><path d="M-74 116H394" stroke="#fcf3d7" stroke-width="2" stroke-dasharray="23 14"/>
+<path stroke="#f8eacc" stroke-width="5" stroke-dasharray="4 33" d="M-56 93H385"/>
+<path stroke="#293d39" stroke-width="4" d="M17 90V68M63 90V76M245 90V69M296 90V74"/></g>
+<g data-layer="car" filter="url(#motion)"><path d="M91 101V85L115 80 128 65H162L180 80 202 85V101Z" fill="#ae3822"/>
 <path d="M122 80L132 69H158L172 80" fill="#292927"/>
 <circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
 <p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
@@ -577,10 +579,11 @@ function intentFrame(row,i){
   <path fill="#263f39" d="M9 17l-6 14h4l-5 6h15l-6-6h4Zm40 5-8 16h16Z"/></g>
   <path fill="#2c2923" stroke="#f9e3b7" stroke-width=".9" d="M18 42l2-11q1-4 7-5v-3a6 6 0 1 1 6 0v3q6 1 7 5l2 11Z"/>`:
   `<filter id="${id}" x="-50%" width="200%"><feGaussianBlur stdDeviation="${trail} 0"/></filter>
-  <circle cx="11" cy="9" r="5" fill="#efb35e"/>
-  <path fill="#97a7a0" d="M0 19l16-7 16 7L49 9l11 6v15H0Z"/>
-  <path fill="#59625e" d="M0 26h60v14H0z"/><path stroke="#f8dfaa" stroke-width="1.5" stroke-dasharray="10 6" d="M0 35h60"/>
-  <g filter="url(#${id})">
+  <g data-layer="road"><circle cx="11" cy="9" r="5" fill="#efb35e"/>
+  <path fill="#97a7a0" d="M-16 19H0l16-7 16 7L49 9l11 6h16v15H-16Z"/>
+  <path fill="#59625e" d="M-16 26H76v14H-16z"/><path stroke="#f8dfaa" stroke-width="1.5" stroke-dasharray="10 6" d="M-16 35H76"/>
+  <path stroke="#455d54" stroke-width="2" d="M5 26V17M15 26V15M47 26V13M55 26V18"/></g>
+  <g data-layer="car" filter="url(#${id})">
   <path fill="#b23f24" stroke="#632e25" d="M11 28v-8l6-1 6-6h13l8 6 7 2v7Z"/>
   <path fill="#f5ead0" d="M20 19l4-5h4v5Zm10 0v-5h5l6 5zM46 22h5v2h-5z"/>
   <path stroke="#efbb69" d="M12 25h38"/>
@@ -615,7 +618,33 @@ on('resetIntent',()=>{
  $('ciTripod2').checked=$('ciPanning2').checked=false;
  updateCISummary();recalc();
 });
+// Transfer only directional motion. Aperture blur stays on the mountains.
+function setMotionLayer(svg,id,pan){
+ const car=svg.querySelector('[data-layer="car"]'),road=svg.querySelector('[data-layer="road"]');
+ (pan?car:road).removeAttribute('filter');
+ (pan?road:car).setAttribute('filter','url(#'+id+')');
+}
+function renderPanning(pan){
+ const strip=$('ciMoveSeg');
+ if(strip.dataset.panning===String(pan))return;
+ strip.dataset.panning=String(pan);
+ const title=pan?'Panning':'Motion';
+ const names=pan?['Long streaks','Soft streaks','Balanced','Nearly sharp','Still background']:looks[1][1];
+ strip.previousElementSibling.firstElementChild.textContent=title;
+ strip.setAttribute('aria-label',title);
+ strip.nextElementSibling.firstElementChild.textContent=names[0];
+ strip.nextElementSibling.lastElementChild.textContent=names[4];
+ [...strip.children].forEach((button,i)=>{
+   const svg=button.querySelector('svg');
+   setMotionLayer(svg,svg.querySelector('filter').id,pan);
+   button.title=names[i];
+   button.setAttribute('aria-label',names[i]);
+ });
+ setMotionLayer($('preview'),'motion',pan);
+ $('preview').setAttribute('aria-label',pan?'Panning with a sharp car and horizontal background motion':'Moving car against a stationary landscape');
+}
 function renderIntent(r){
+ renderPanning(getCI().panning);
  const film=currentCaptureMode()==='film',fixed=!auto();
  const texture=$('ciGrainSeg'),label=currentGrainLabel();
  texture.previousElementSibling.firstElementChild.textContent=label;
