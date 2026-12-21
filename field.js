@@ -111,7 +111,6 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
 <p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
 </details>
-<button id="openPlanner" aria-haspopup="dialog"><span class="adv-chevron" aria-hidden="true">›</span>Sun &amp; stars</button>
 
 <section id="rollPanel">
 <div class="rollMeter"><small>Current exposure</small><b id="rollExposure"></b><span id="rollGear"></span></div>
@@ -133,18 +132,19 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <p id="filtered"></p><label>Target seconds (optional)<input id="wanted" type="number" min="0.001" step="any"></label><p id="needed"></p>
 <b id="countdown"></b><div class="pair"><button id="startTimer">Start timer</button><button id="stopTimer">Stop</button></div>
 <p class="sub">Keep this screen open with sound on. Background timers can pause.</p></details>
-<section id="sunPlanner"><h3>Daylight</h3>
+<details id="sunPlanner"><summary id="openPlanner"><span class="adv-chevron" aria-hidden="true">›</span><span class="summary-label">Sun &amp; stars</span></summary>
+<div class="fieldGroup mt-body"><h3>Daylight</h3>
 <label>Date<input type="date" id="day"></label>
 <div class="pair"><label>Latitude<input type="number" id="latitude" step="any"></label><label>Longitude<input type="number" id="longitude" step="any"></label></div>
 <button id="locate">Use my location</button><p id="sun"></p><h3>Star photography</h3>
-<div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></section>
+<div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></div></details>
 
 <section id="preferences"><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></section>
 </div>`);
 $('advancedToggle').remove();
 $('advancedDrawer').querySelectorAll(':scope > .section-header,:scope > .mt-intro').forEach(el=>el.remove());
 $('fieldBook').insertAdjacentHTML('beforebegin','<button id="expert" aria-expanded="false" aria-controls="fieldBook advancedDrawer">Advanced</button>');
-// Keep calculators inline with the meter. Give journals and planning their own screens.
+// Keep calculators inline with the meter. Give journals their own screens.
 function toolScreen(id,title,trigger,prepare){
  const panel=$(id),dialog=document.createElement('dialog');
  dialog.className='toolScreen';dialog.id=id+'Screen';
@@ -189,7 +189,6 @@ titleMenu.addEventListener('click',e=>{
 toolScreen('tips','Tips','helpBtn');
 $('tips').hidden=false;
 const rollScreen=toolScreen('rollPanel','Film rolls','openRolls',prepareRoll);
-toolScreen('sunPlanner','Sun & stars','openPlanner',()=>{sun();stars()});
 const prefs=toolScreen('preferences','Preferences','preferencesBtn');
 prefs.classList.add('preferencesScreen');
 prefs.querySelector('button').textContent='Done';
@@ -199,7 +198,7 @@ function toolGroup(label,...ids){
  heading.textContent=label;drawer.append(heading);
  for(const id of ids)drawer.append($(id));
 }
-toolGroup('Shooting','mtIncident','mtDof','mtMotion','mtBracket','openPlanner');
+toolGroup('Shooting','mtIncident','mtDof','mtMotion','mtBracket','sunPlanner');
 toolGroup('Long exposure','filterPanel','mtReciprocity');
 toolGroup('Film','mtPushPull');
 {

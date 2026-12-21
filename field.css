@@ -332,8 +332,6 @@ body:has(#topAdjust:not([hidden])) .wrap :is(input,select,button,summary,details
 #fieldBook{padding:0 12px}
 #previewPanel summary{font-size:15px;font-weight:600}
 #previewPanel[open]{margin-bottom:14px}
-#advancedDrawer #openPlanner{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;padding:12px 6px;box-shadow:none;font-size:15px}
-#advancedDrawer #openPlanner:hover{background:var(--rowHover)}
 #advancedDrawer h3,.toolScreen h3{font:600 11px var(--mono);letter-spacing:1.3px;color:var(--muted);text-transform:uppercase;margin:0;padding:18px 0 8px}
 #advancedDrawer.more-tools-v445 summary{font-size:15px;font-weight:600}
 #advancedDrawer .fieldGroup{font-size:14px}
@@ -352,6 +350,8 @@ html:has(:is(#journal,.toolScreen)[open]){overflow:hidden}
 #rollMsg{color:var(--accent);font-size:13px}
 #contactSheet p{padding-block:10px;border-top:1px solid var(--border);font-size:14px}
 #contactSheet img{margin-top:6px}
+#sunPlanner .fieldGroup{margin:0}
+#sunPlanner :is(input,button){min-height:44px;max-width:100%}
 #sunPlanner h3:first-child{padding-top:0}
 .toolScreen.preferencesScreen{width:min(92vw,400px);height:fit-content;margin:auto;max-height:90dvh;border-radius:8px}
 .preferencesScreen::backdrop{background:#0007!important}
@@ -434,3 +434,8 @@ html:has(:is(#journal,.toolScreen)[open]){overflow:hidden}
 #cameraMeterModal #savedMeterList{margin-bottom:8px}
 #cameraMeterModal .finderMarks i{display:block}
 html:has(#cameraMeterModal[style*="display: flex"]){overflow:hidden}
+
+/* Give touch feedback only while pressed. Mobile hover can persist after a tap. */
+:is(#fieldBook,#advancedDrawer) summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:is(#fieldBook,#advancedDrawer) summary:active{background:var(--rowHover)}
+:is(#fieldBook,#advancedDrawer) summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
