@@ -123,7 +123,6 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <details><summary>Exposure history</summary><button id="remember">Save this exposure</button><div id="past"></div></details>
 <details><summary>Preferences</summary><label>Distance units<select id="units"><option value="ft">Imperial (ft)</option><option value="m">Metric (m)</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
 </div>`);
-$('creativeCard').insertAdjacentHTML('afterend','<div id="shortcuts" class="pair"><button id="previous">Previous</button><button id="fastLog">Save exposure</button></div>');
 $('advancedToggle').remove();
 $('advancedDrawer').querySelectorAll(':scope > .section-header,:scope > .mt-intro').forEach(el=>el.remove());
 $('fieldBook').insertAdjacentHTML('beforebegin','<button id="expert" aria-expanded="false" aria-controls="fieldBook advancedDrawer">Advanced</button>');
@@ -296,7 +295,7 @@ function chooseExposure(ev,iso,locks,available){
   return {N:best.N,t:best.t,minEV,maxEV};
 }
 const base=recalc;
-let pairs=[],prior=null,last=null;
+let pairs=[];
 window.recalc=function(){
   scales();
   $('evBias').value=-thirds/3;
@@ -341,12 +340,7 @@ window.recalc=function(){
   syncPanels();
   $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
   render(limited);
-  if(!window.__evDragging&&!restoring){
-    const now=snapshot();
-    if(last&&pairText(last)!==pairText(now))prior=last;
-    last=now;
-    $('previous').disabled=!prior;
-  }
+
 };
 function changeMode(m){mode=m;shift=0;recalc()}
 for(const b of $('modes').children)b.onclick=()=>changeMode(b.dataset.mode);
@@ -539,14 +533,12 @@ function restore(s){
  lastGear='';restoring=false;recalc();
 }
 function recall(x){
- const before=snapshot();
  restore({...x.setup,manual:true,quickISO:x.iso});
  exposureMeterSource='scene';window.__phoneMeterEV=null;
  if(x.source==='incident'||x.ev>16)setIncidentEV(x.ev);else setEvControlValue(x.ev,'api');updateMeterSourceUI();
  $('ap').value=near(apertures,x.N);$('time').value=near(times,x.t);changeMode('M');
- prior=before;$('previous').disabled=false;window.scrollTo(0,0);
+ window.scrollTo(0,0);
 }
-on('previous',()=>{if(prior)recall(prior)});
 const kits=read('kits',[]);
 function kitList(){fill('kits',[['','Select kit'],...kits.map((k,i)=>[i,k.name])])}
 kitList();
@@ -626,7 +618,6 @@ function archive(){
 function book(){
  const roll=active();$('newRoll').hidden=!!roll;$('currentRoll').hidden=!roll;
  set('rollTitle',roll?'Film · '+roll.stock+' · '+roll.shots.length+'/'+roll.size:'Film rolls');
- set('fastLog',roll?'Log frame '+(roll.shots.length+1):'Save exposure');
  if(roll)set('framesLeft',roll.stock+' · '+(roll.size-roll.shots.length)+' frames left');
  $('archives').hidden=!rolls.length;
  fill('rolls',rolls.map((r,i)=>[i,'#'+(rolls.length-i)+' '+r.stock+' · '+r.shots.length+' frames']));
@@ -657,19 +648,19 @@ async function thumbnail(file){
 }
 async function log(){
  const roll=active();
- if(!roll){remember();set('fastLog','Saved ✓');setTimeout(()=>{if(!active())set('fastLog','Save exposure')},1300);return}
+ if(!roll)return;
  if(roll.stock!==currentFilm()?.name){alert('Select '+roll.stock+' in Film mode to continue this roll.');return}
  const x={...snapshot(),note:val('shotNote'),place:val('place')};
- $('fastLog').disabled=$('logShot').disabled=$('endRoll').disabled=true;
+ $('logShot').disabled=$('endRoll').disabled=true;
  try{
    x.photo=await thumbnail($('reference').files[0]);roll.shots.push(x);
    if(roll.shots.length===roll.size)roll.finished=x.date;
    if(!save('rolls',rolls)){roll.shots.pop();delete roll.finished;return}
    $('shotNote').value=$('reference').value='';set('rollMsg',roll.finished?'Roll complete.':'Frame '+roll.shots.length+' saved.');book();
  }catch{alert('Could not read this image. Choose a JPEG or clear the photo.')}
- finally{$('fastLog').disabled=$('logShot').disabled=$('endRoll').disabled=false}
+ finally{$('logShot').disabled=$('endRoll').disabled=false}
 }
-on('fastLog',log);on('logShot',log);
+on('logShot',log);
 on('export',()=>{
  const r=rolls[val('rolls')],a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='Roll-'+r.started.slice(0,10)+'-'+(rolls.length-val('rolls'))+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
