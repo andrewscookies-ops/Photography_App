@@ -171,7 +171,7 @@ a{color:var(--accent)}
  border:1px solid #24251f;box-shadow:inset 0 1px #fff2,0 2px #17181166;
  -webkit-tap-highlight-color:transparent
 }
-#creativeToggle{--detail:#f0c780;background:linear-gradient(105deg,#575348,#40413a 70%);color:var(--dial)}
+#creativeToggle{--detail:#f0c780;background:linear-gradient(105deg,#62563e,#4c483b 42%,#40413a 78%);color:var(--dial)}
 #gearToggle{--detail:#aaa99f;background:linear-gradient(105deg,#363733,#2d2e2b);color:#d3d1c8}
 #gearToggle svg{width:22px;height:22px;color:var(--detail);flex:none}
 #creativeToggle:before{
