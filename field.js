@@ -14,7 +14,6 @@ function save(key,data){
 const wrap=document.querySelector('.wrap');
 wrap.insertAdjacentHTML('afterbegin',`
 <div id="storageError" role="alert"></div>
-<nav class="fieldNav"><button id="quick">Quick</button><button id="expert">Advanced</button><button id="night">Night</button></nav>
 <section id="instrument" aria-label="Exposure controls">
   <div class="rail"><div id="modes" aria-label="Exposure mode">
   <button title="Program" aria-label="Program" data-mode="P">P</button><button title="Aperture priority" aria-label="Aperture priority" data-mode="A">A</button><button title="Shutter priority" aria-label="Shutter priority" data-mode="S">S</button><button title="Manual" aria-label="Manual" data-mode="M">M</button>
@@ -27,7 +26,7 @@ wrap.insertAdjacentHTML('afterbegin',`
   <div id="scale" role="meter" aria-label="Exposure relative to target" aria-valuemin="-3" aria-valuemax="3"><i></i></div>
   <div class="rail marks"><span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span></div>
   <div class="rail"><span id="deviation"></span><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
-  <div id="gearLine"></div>
+  <div id="gearLine"></div><div id="panelActions"></div>
 </section>
 <div id="isoPanel" class="card" hidden></div>`);
 $('isoPanel').append($('quickISOGroup'));
@@ -40,10 +39,27 @@ fill('floorTime',[[0,'Automatic'],...[15,30,60,125,250,500,1000,2000,4000].map(n
 $('recommendedCard').querySelector('.section-header').textContent='Exposure notes';
 $('lightCard').querySelector('.section-header').textContent='Scene light';
 $('evCtrl').insertAdjacentHTML('beforeend','<div class="marks rail"><span>−4</span><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>');
-$('evCtrl').after($('evDescriptor'));
-$('calBtn').textContent='Enter reading';
-document.querySelector('.phone-meter-launch').append($('calBtn'));
+document.querySelector('#evDescriptor .ev-numeric').append($('calBtn'));
 const gearBtn=document.querySelector('.dashboard-actions button');
+gearBtn.id='gearToggle';
+const panels=[['whyToggle','whyDetails'],['altToggle','altSection'],['gearToggle','gearCard']];
+$('panelActions').append($('whyToggle'),$('altToggle'),gearBtn);
+$('isoPanel').after($('recommendedCard'),$('gearCard'));
+for(const [trigger,panel] of panels){
+ const b=$(trigger);
+ b.setAttribute('aria-controls',panel);
+ b.setAttribute('aria-expanded','false');
+ on(trigger,()=>{
+   const open=$(panel).style.display==='block';
+   b.setAttribute('aria-expanded',String(open));
+   if(open){
+     $('isoPanel').hidden=true;
+     for(const [id] of panels)if(id!==trigger&&$(id).getAttribute('aria-expanded')==='true')$(id).click();
+   }
+ });
+}
+$('creativeToggle').setAttribute('aria-controls','creativeCard');
+$('creativeToggle').setAttribute('aria-expanded','false');
 $('autoISOHint').setAttribute('aria-live','polite');
 add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48" placeholder="Weekend kit"></label></div>
 <div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
@@ -89,7 +105,10 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <details><summary>Exposure history</summary><button id="remember">Save this exposure</button><div id="past"></div></details>
 <details><summary>Preferences</summary><label>Distance units<select id="units"><option value="m">Metric</option><option value="ft">Feet</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
 </div>`);
-$('recommendedCard').insertAdjacentHTML('afterend','<div id="shortcuts" class="pair"><button id="previous">Previous</button><button id="fastLog">Save exposure</button></div>');
+$('creativeCard').insertAdjacentHTML('afterend','<div id="shortcuts" class="pair"><button id="previous">Previous</button><button id="fastLog">Save exposure</button></div>');
+$('advancedToggle').remove();
+$('advancedDrawer').querySelectorAll(':scope > .section-header,:scope > .mt-intro').forEach(el=>el.remove());
+$('fieldBook').insertAdjacentHTML('beforebegin','<button id="expert" aria-expanded="false" aria-controls="fieldBook advancedDrawer">Advanced</button>');
 let mode='P',thirds=0,shift=0,apertures=[],times=[],lastGear='',restoring=false;
 const camera=()=>findCameraByName(val('cameraSelect'));
 const lens=()=>findLensByName(val('lensSelect'));
@@ -215,6 +234,7 @@ for(const [id,n] of [['darker',-1],['zero',0],['lighter',1]])on(id,()=>{thirds=n
 on('sensitivity',()=>{
  if(currentCaptureMode()==='film'){if(!$('gearCard').offsetHeight)gearBtn.click();$('isoSelect').scrollIntoView({block:'center'});return}
  $('isoPanel').hidden=!$('isoPanel').hidden;
+ if(!$('isoPanel').hidden)for(const [id] of panels)if($(id).getAttribute('aria-expanded')==='true')$(id).click();
 });
 let touch;
 $('dials').ontouchstart=e=>touch=e.touches[0];
@@ -226,11 +246,18 @@ $('isoFloor').onchange=()=>{if(+val('isoFloor')>+val('isoCeiling'))$('isoCeiling
 $('isoCeiling').onchange=()=>{if(+val('isoFloor')>+val('isoCeiling'))$('isoFloor').value=val('isoCeiling');recalc()};
 for(const id of ['floorTime','mtBracketParam'])$(id).addEventListener('change',()=>recalc());
 function view(advanced){
- document.body.classList.toggle('quickView',!advanced);
- $('quick').setAttribute('aria-pressed',!advanced);$('expert').setAttribute('aria-pressed',advanced);
- if(!advanced)for(const [id,b] of [['creativeCard',$('creativeToggle')],['advancedDrawer',$('advancedToggle')]])if($(id).offsetHeight)b.click();
+ $('expert').setAttribute('aria-expanded',String(advanced));
+ $('fieldBook').hidden=!advanced;
+ $('advancedDrawer').style.display=advanced?'block':'none';
 }
-on('quick',()=>view(false));on('expert',()=>view(true));
+on('expert',()=>{
+ const opening=$('fieldBook').hidden;
+ view(opening);
+ if(opening){
+   const top=$('expert').getBoundingClientRect().top;
+   if(top>innerHeight-255)window.scrollBy(0,top-Math.max(65,innerHeight-320));
+ }
+});
 function night(enabled){document.documentElement.classList.toggle('redLight',enabled);$('night').setAttribute('aria-pressed',enabled)}
 on('night',()=>night(!document.documentElement.classList.contains('redLight')));
 function units(feet){
@@ -247,7 +274,7 @@ const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
 function settings(){
  return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',
    intent:segments.map(k=>$(k).querySelector('.active')?.dataset.val),tripod:$('ciTripod2').checked,pan:$('ciPanning2').checked,
-   night:document.documentElement.classList.contains('redLight'),advanced:!document.body.classList.contains('quickView')};
+   night:document.documentElement.classList.contains('redLight'),advanced:!$('fieldBook').hidden};
 }
 function snapshot(){return {...window.fieldExposure,ev:effectiveEV(),date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
 function assign(k,v){if(v==null||v==='__custom__')return;const e=$(k);if(e.options&&![...e.options].some(o=>o.value===String(v)))return;e.value=v}

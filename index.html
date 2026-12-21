@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Photography App">
-<link rel="manifest" href="manifest.webmanifest?v=504">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=504">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=504">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon.png?v=504">
+<link rel="manifest" href="manifest.webmanifest?v=505">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=505">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=505">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png?v=505">
 <link rel="stylesheet" href="rapid-tap-v444.css?v=444">
 <link rel="stylesheet" href="more-tools-v445.css?v=446">
 <link rel="stylesheet" href="camera-meter-v448.css?v=500">
@@ -441,23 +441,20 @@
   .incident-descriptor-group{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
   .incident-note{font-size:12px;color:var(--muted);line-height:1.4;word-break:break-word;font-variant-numeric:tabular-nums}
 </style>
-<link rel="stylesheet" href="field.css?v=502">
+<link rel="stylesheet" href="field.css?v=505">
 </head>
 <body>
 <header>
   <h1>Photography App</h1>
   <div id="headerRecommendation" class="header-recommendation" role="status" aria-live="polite"></div>
   <div style="position:relative;display:flex;gap:8px;align-items:center">
+    <button id="night" aria-label="Night mode" title="Night mode" class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg></button>
     <button id="helpBtn" class="icon-btn" title="Quick Start & Help" aria-label="Quick Start and Help" style="font-size:18px;width:auto;">?</button>
-    <button id="shareAppBtn" class="icon-btn" title="Share Photography App" aria-label="Share Photography App" style="width:auto;display:inline-flex;align-items:center;justify-content:center;">
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
-    </button>
     <button id="settingsBtn" class="icon-btn" title="Settings">⋮</button>
     <div id="settingsMenu" class="settings-menu">
      <button id="manageBtn">Manage custom gear</button>
         <button id="saveAppBtn">Save updated app (embed custom gear)</button>
         <button id="themeBtn">Theme: Auto</button>
-        <button id="shareAppMenuBtn">Share app</button>
         <button id="installHelpBtn">Install / Home Screen</button>
         <div class="divider"></div>
         <button id="aboutBtn">About</button>
@@ -473,16 +470,15 @@
       <button id="helpClose" class="icon-btn" style="width:auto" aria-label="Close Help">✕</button>
     </div>
     <div style="font-size:15px;line-height:1.6">
-      <b>1. Match the light:</b> Move the scene-light slider until the description matches what you see. A general recommendation appears immediately.<br>
+      <b>1. Match the light:</b> Tap the camera icon beside the slider to meter with your phone, or drag the slider until the description matches what you see. A general recommendation appears immediately.<br>
       <b>2. Get your settings:</b> Use the recommended ISO, aperture, and shutter, or open Alternatives.<br>
       <b>3. Refine if you want:</b> Open <b>Gear</b> and/or <b>Creative Intent</b> in any order. Neither is required.<br>
-      <b>4. More Tools:</b> Open the specialized tools only when you need them.<br>
+      <b>4. Advanced:</b> Open the specialized tools only when you need them.<br>
       <hr>
       <b>Tips:</b>
       <ul style="margin-top:0">
         <li>The real-world light description is the easiest way to set scene brightness; EV is shown alongside it so you learn the relationship naturally.</li>
-        <li>Tap <b>Match camera meter</b> if you want the slider to match a reflected reading from your camera.</li>
-        <li>Use <b>Copy</b> to save or send your settings.</li>
+        <li>Tap <b>Calibrate</b> if you want the slider to match a reflected reading from your camera.</li>
         <li>All controls work on desktop and mobile. Use keyboard for fast navigation.</li>
       </ul>
       <div style="font-size:13px;color:#888;margin-top:8px">Tap the aperture or shutter display to lock it. P selects both automatically, A locks aperture, S locks shutter and M locks both. Choose a fixed ISO for full manual control. Swipe the display in P for equivalent pairs. Advanced opens the roll log, exposure history, timer and sun planner. Settings and logs stay on this device. Export rolls before clearing browser data.</div>
@@ -520,25 +516,6 @@
     </p>
   </div>
 </div>
-<!-- Share App Modal -->
-<div id="shareAppModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shareAppTitle" style="display:none;">
-  <div class="modal-content" style="max-width:430px;text-align:center;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;text-align:left">
-      <div id="shareAppTitle" style="font-weight:650">Share Photography App</div>
-      <button id="shareAppClose" class="icon-btn" style="width:auto" aria-label="Close Share App">✕</button>
-    </div>
-    <div class="sub" style="font-size:13px;line-height:1.45;margin:0 0 12px">Scan the QR code or send the link to open the web app.</div>
-    <div id="shareAppQRWrap" style="display:flex;justify-content:center;margin:8px auto 14px;">
-      <div id="shareAppQR" style="display:inline-flex;align-items:center;justify-content:center;min-width:236px;min-height:236px;padding:8px;background:#fff;border-radius:12px;border:1px solid var(--border);"></div>
-    </div>
-    <label for="shareAppUrl" style="text-align:left">Web app link</label>
-    <input id="shareAppUrl" type="text" readonly value="https://andrewscookies-ops.github.io/Photography_App/" style="font-size:13px">
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <button id="copyAppLinkBtn" style="flex:1 1 140px">Copy Link</button>
-      <button id="nativeShareAppBtn" style="flex:1 1 140px">Share…</button>
-    </div>
-  </div>
-</div>
 <!-- Install / Home Screen Modal -->
 <div id="installHelpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle" style="display:none;">
   <div class="modal-content" style="max-width:500px;">
@@ -547,7 +524,7 @@
       <button id="installHelpClose" class="icon-btn" style="width:auto" aria-label="Close install help">✕</button>
     </div>
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <img src="apple-touch-icon.png?v=504" alt="Photography App icon" width="72" height="72" style="border-radius:16px;flex:0 0 auto">
+      <img src="apple-touch-icon.png?v=505" alt="Photography App icon" width="72" height="72" style="border-radius:16px;flex:0 0 auto">
       <div class="sub" style="font-size:13px;line-height:1.45;margin:0">Save the app to your Home Screen to launch it like an app. The Pentax K1000 icon shown here is the Home Screen icon.</div>
     </div>
     <div style="font-size:14px;line-height:1.55">
@@ -578,7 +555,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Photography Exposure App</b><br>
-      Version 5.0.4 — December 2026<br><br>
+      Version 5.0.5 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew H.<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -620,7 +597,7 @@
     </div>
   </div>
   
-  <button id="creativeToggle" style="margin-bottom:8px;">Show Creative Intent</button>
+  <button id="creativeToggle" style="margin-bottom:8px;">Creative Intent</button>
   <div class="card" id="creativeCard" style="display:none;">
   <div class="section-header">Creative Intent</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;justify-content:space-between;padding:4px 0 0 0;">
@@ -667,15 +644,18 @@
     <div class="sub" style="margin-bottom:8px;">
       Set the scale by eye or meter the scene with your phone.
     </div>
-    <div id="evCtrl" class="ev-control" role="slider"
+    <div class="sliderRow"><div id="evCtrl" class="ev-control" role="slider"
       aria-label="Scene light exposure value" aria-valuemin="-4" aria-valuemax="16" aria-valuenow="13" tabindex="0">
       <div class="ev-track"></div>
       <div class="ev-ticks"></div>
       <div class="ev-handle"></div>
     </div>
+    <button type="button" id="cameraMeterOpen" aria-label="Meter with phone camera" title="Meter with phone camera" aria-haspopup="dialog">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/><circle fill="currentColor" stroke="none" cx="18.5" cy="10" r="1"/>
+      </svg></button></div>
     <input type="range" id="evSlider" min="-4" max="16" step="0.1" value="13"
       style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-    <div class="phone-meter-launch"><button type="button" id="cameraMeterOpen" aria-haspopup="dialog">Meter with phone camera</button></div>
 
     <div id="evDescriptor" class="ev-descriptor">
       <div class="ev-headline">
@@ -690,7 +670,7 @@
       <div class="sub" style="margin-top:-6px">Lux is an approximate reference here; EV is the exposure value used by the app.</div>
       <div class="ambient-actions">
         <div class="ambient-buttons">
-          <button id="calBtn" style="width:auto;padding:6px 9px">Match camera meter</button>
+          <button id="calBtn" style="width:auto;padding:6px 9px">Calibrate</button>
           <button id="incidentToggle" style="width:auto;padding:6px 9px;min-width:unset;" class="secondary" aria-label="Enter an incident meter reading">Use incident meter reading</button>
         </div>
       </div>
@@ -750,9 +730,7 @@
     </style>
     <div id="warning" class="warning"></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
-      <button id="altToggle" style="width:auto;flex:1 1 180px">Alternatives</button>
-      <button id="copyBtn" style="width:auto">Copy</button>
-      <button id="shareBtn" style="width:auto">Share</button>
+      <button id="altToggle">Alternatives</button>
     </div>
     <div id="altSection" style="display:none;margin-top:8px;">
       <div class="alt-grid">
@@ -890,7 +868,7 @@ document.getElementById('aboutModal')?.addEventListener('click',function(e){
       var visible = cs.display !== 'none';
       creativeCard.style.display = visible ? 'none' : 'block';
       creativeToggle.setAttribute('aria-expanded', String(!visible));
-      creativeToggle.textContent = visible ? 'Show Creative Intent' : 'Hide Creative Intent';
+      creativeToggle.textContent = visible ? 'Creative Intent' : 'Creative Intent';
     });
   }catch(e){ /* ignore */ }
 })();
@@ -909,36 +887,6 @@ document.addEventListener('keydown',function(e){
   }
 });
 (function(){
-// Copy/share logic for recommended settings
-document.getElementById('copyBtn')?.addEventListener('click',function(){
-  var out=document.getElementById('output')?.textContent||'';
-  if(!out){alert('No settings to copy.');return;}
-  navigator.clipboard.writeText(out).then(function(){
-    document.getElementById('copyBtn').textContent='Copied!';
-    setTimeout(function(){document.getElementById('copyBtn').textContent='Copy';},1200);
-  },function(){alert('Copy failed.');});
-});
-document.getElementById('shareBtn')?.addEventListener('click',function(){
-  var out=document.getElementById('output')?.textContent||'';
-  var url=window.location.href;
-  var summary='Recommended settings: '+out+'\n'+url;
-  if(navigator.share){
-    navigator.share({title:'Photo Settings',text:out,url:url});
-  }else{
-    // Fallback: show a dialog with the summary to copy
-    var dlg=document.createElement('div');
-    dlg.style.position='fixed';dlg.style.left='0';dlg.style.top='0';dlg.style.width='100vw';dlg.style.height='100vh';dlg.style.background='rgba(0,0,0,0.4)';dlg.style.display='flex';dlg.style.justifyContent='center';dlg.style.alignItems='center';dlg.style.zIndex='9999';
-    var inner=document.createElement('div');
-    inner.style.background='#fff';inner.style.padding='18px';inner.style.borderRadius='12px';inner.style.maxWidth='90vw';inner.style.boxShadow='0 8px 32px rgba(0,0,0,0.18)';
-    inner.innerHTML='<div style="font-weight:600;margin-bottom:8px">Share Settings</div>'+
-      '<textarea style="width:320px;max-width:80vw;height:60px;resize:none;font-size:14px">'+summary+'</textarea>'+
-      '<div style="margin-top:10px;text-align:right"><button id="closeShareDlg">Close</button></div>';
-    dlg.appendChild(inner);
-    document.body.appendChild(dlg);
-    inner.querySelector('textarea').select();
-    inner.querySelector('#closeShareDlg').onclick=function(){document.body.removeChild(dlg);};
-  }
-});
   function hiddenNumber(id,val){
     if(document.getElementById(id)) return;
     var i=document.createElement('input');
@@ -3143,7 +3091,7 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
   function foc(l){if(l)return focalValueForLens(l);var v=parseFloat(document.getElementById('focalInput')?.value);return isFinite(v)&&v>0?v:NaN;}
   function why(rec,ev,cam,lens,film,focal){var h=document.getElementById('whyDetails');if(!h)return;var ci=getCI(),a=[],d=EV_DESC[String(Math.round(ev))]||('EV '+ev.toFixed(1));a.push(d+' (EV '+ev.toFixed(1)+') sets the available light.');a.push('ISO '+rec.iso+' sets the working sensitivity.');if(isFinite(focal)&&focal>0)a.push(Math.round(focal)+'mm affects depth of field and handheld camera-shake risk; longer focal lengths generally need faster handheld shutter speeds.');if(lens){var lf=isFinite(focal)?focal:focalValueForLens(lens),ap=lensApertureAtFocal(lens,lf);a.push(lens.name+' limits the usable aperture range here to about f/'+ap.minA.toFixed(1)+' through f/'+ap.maxA.toFixed(1)+'.');}if(cam)a.push(cam.name+' contributes its shutter limit and exposure-step increments.');if(film)a.push(film.name+' contributes its box speed (ISO '+film.box_iso+') and push/pull guidance.');if(ci.blur!==0.5)a.push(ci.blur>0.5?'Your shallow-depth choice pushes toward a wider aperture.':'Your deep-depth choice pushes toward a smaller aperture.');if(ci.freeze!==0.5)a.push(ci.freeze>0.5?'Your motion choice pushes toward a faster shutter.':'Your motion-blur choice allows a slower shutter.');if(!cam&&!lens&&!film)a.push('No specific gear is selected, so this is a general exposure recommendation rather than a simulated default camera setup.');h.innerHTML='<ul>'+a.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ul>';}
   recalc=function(){var out=document.getElementById('output'),warn=document.getElementById('warning');if(!out||!warn)return;var cn=document.getElementById('cameraSelect')?.value||'',ln=document.getElementById('lensSelect')?.value||'';if(cn==='__custom__'||ln==='__custom__')return;var cam=findCameraByName(cn)||null,lens=findLensByName(ln)||null,film=currentFilm(),focal=foc(lens),ev=effectiveEV(),cc=cam||GENERAL_CAMERA,cl=lens||GENERAL_LENS,rec=recommend(ev,film,cl,focal,cc);var w=String(rec.warns||'').split(' • ').filter(function(x){if(!cam&&(x.indexOf('camera capability')>=0||x.indexOf('Use ND')===0))return false;if(!lens&&x.indexOf('Aperture limit:')===0)return false;return true;}).join(' • ');var txt='ISO '+rec.iso+' • f/'+rec.N.toFixed(1)+' • '+fmtSh(rec.t);if(out.textContent!==txt){out.textContent=txt;if(!window.__evDragging){out.classList.remove('flash-animate');void out.offsetWidth;out.classList.add('flash-animate');}}var hr=document.getElementById('headerRecommendation');if(hr)hr.textContent=txt;warn.textContent=w;var sc=document.getElementById('recommendationScope');if(sc){var a=[];if(cam)a.push(cam.name);if(lens)a.push(lens.name);if(film)a.push(film.name);sc.textContent=a.length?'Refined for: '+a.join(' • '):'General recommendation — no specific camera, lens, or film limits applied.';}why(rec,ev,cam,lens,film,focal);try{var c=buildCompactAlternatives(ev,film,cl,isFinite(focal)?focal:50,cc,rec),tb=document.querySelector('#altTable tbody');if(tb){tb.innerHTML='';c.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r.iso+'</td><td>f/'+r.N.toFixed(1)+'</td><td>'+fmtSh(r.t)+'</td>';tb.appendChild(tr);});}var f=buildFullAlternatives(ev,film,cl,isFinite(focal)?focal:50,cc),tbf=document.querySelector('#altTableFull tbody');if(tbf){tbf.innerHTML='';f.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r.iso+'</td><td>f/'+r.N.toFixed(1)+'</td><td>'+fmtSh(r.t)+'</td>';tbf.appendChild(tr);});}}catch(e){}updateDOF();updateMotion();updateBracket();updateReciprocity();updatePushPull();};
-  document.addEventListener('DOMContentLoaded',function(){var st=document.createElement('style');st.textContent='.dashboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.dashboard-actions button{font-weight:650;min-height:46px}.gear-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.gear-heading .section-header{margin:0}#gearReset{width:auto;padding:7px 10px;font-size:12px}.intent-stack{display:grid;gap:14px;padding-top:4px}.intent-row>label{font-size:13px!important;font-weight:650;color:var(--text)!important;margin-bottom:6px!important}.intent-row .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:nowrap}.intent-row .seg-btn{min-width:0;flex:none;padding:10px 5px;font-size:12px}.intent-extra{display:flex;gap:18px;margin-top:12px;align-items:center;flex-wrap:wrap}.recommendation-scope{font-size:12px;color:var(--muted);margin:2px 0 8px}.why-settings{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}#whyToggle{width:auto;padding:7px 10px}#whyDetails{display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--chipBg);font-size:13px;line-height:1.5}#whyDetails ul{margin:0;padding-left:20px}.quick-meter-row{display:flex;align-items:end;gap:10px;margin:0 0 10px}.quick-meter-row label{margin:0;max-width:150px}.quick-meter-row input{margin-top:4px}@media(max-width:520px){.intent-row .seg-btn{font-size:11px;padding:9px 3px}}';document.head.appendChild(st);var wrap=document.querySelector('.wrap'),light=document.getElementById('lightCard'),rec=document.getElementById('recommendedCard'),creative=document.getElementById('creativeCard'),ct=document.getElementById('creativeToggle'),mb=document.getElementById('advancedToggle'),more=document.getElementById('advancedDrawer');if(!gearCard||!wrap||!light||!rec||!creative||!ct||!mb||!more)return;var gh=gearCard.querySelector('.section-header');if(gh)gh.textContent='Gear (Optional)';if(!document.getElementById('gearReset')){var head=document.createElement('div');head.className='gear-heading';gh.parentNode.insertBefore(head,gh);head.appendChild(gh);var reset=document.createElement('button');reset.id='gearReset';reset.type='button';reset.textContent='Reset gear';head.appendChild(reset);var sub=document.createElement('div');sub.className='sub';sub.style.marginBottom='8px';sub.textContent='Leave this blank for a general recommendation. Add only the equipment details you want the app to account for.';head.insertAdjacentElement('afterend',sub);}var ev=document.getElementById('evCtrl');if(ev&&!document.getElementById('quickISOGroup')){var q=document.createElement('div');q.className='quick-meter-row';q.id='quickISOGroup';q.innerHTML='<label>Working ISO<input type="number" id="quickISO" value="400" min="1" step="1" inputmode="numeric"></label>';ev.parentNode.insertBefore(q,ev);}document.getElementById('quickISO')?.addEventListener('input',function(){var n=document.getElementById('isoNumeric');if(n)n.value=this.value;recalc();});if(!document.getElementById('recommendationScope')){var scope=document.createElement('div');scope.id='recommendationScope';scope.className='recommendation-scope';var output=document.getElementById('output');output.insertAdjacentElement('afterend',scope);var wd=document.createElement('div');wd.className='why-settings';wd.innerHTML='<button type="button" id="whyToggle" aria-expanded="false">Why these settings?</button><div id="whyDetails"></div>';scope.insertAdjacentElement('afterend',wd);}var stack=creative.querySelector('.section-header')?.nextElementSibling;if(stack){stack.className='intent-stack';stack.removeAttribute('style');[].slice.call(stack.children).forEach(function(x){x.className='intent-row';x.removeAttribute('style');});}var extra=document.getElementById('ciTripod2')?.closest('div');if(extra){extra.className='intent-extra';extra.removeAttribute('style');}var actions=document.createElement('div');actions.className='dashboard-actions';var gb=document.createElement('button');gb.type='button';gb.textContent='Gear (optional)';actions.appendChild(gb);actions.appendChild(ct);ct.textContent='Creative Intent';ct.style.marginBottom='0';wrap.insertBefore(light,wrap.firstElementChild);light.insertAdjacentElement('afterend',rec);rec.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',gearCard);gearCard.insertAdjacentElement('afterend',creative);creative.insertAdjacentElement('afterend',mb);mb.insertAdjacentElement('afterend',more);gearCard.style.display='none';creative.style.display='none';more.style.display='none';mb.textContent='More Tools';var mh=more.querySelector('.section-header');if(mh)mh.textContent='More Tools';gb.addEventListener('click',function(){var open=gearCard.style.display!=='none';gearCard.style.display=open?'none':'block';gb.textContent=open?'Gear (optional)':'Hide Gear';});ct.addEventListener('click',function(){ct.textContent=creative.style.display==='none'?'Creative Intent':'Hide Creative Intent';});mb.addEventListener('click',function(){mb.textContent=more.style.display==='none'?'More Tools':'Close More Tools';});function sync(){var m=currentCaptureMode(),fc=document.getElementById('filmCol'),ic=document.getElementById('isoCol'),is=document.getElementById('isoSelect'),num=document.getElementById('isoNumeric'),qg=document.getElementById('quickISOGroup');if(fc)fc.style.display=m==='film'?'':'none';if(ic)ic.style.display=m==='film'?'':'none';if(is)is.style.display=m==='film'?'':'none';if(num)num.style.display='none';if(qg)qg.style.display=m==='film'?'none':'flex';}sync();modeEl?.addEventListener('change',function(){sync();recalc();});document.getElementById('gearReset')?.addEventListener('click',function(){var keep=getSelectedISO()||400;modeEl.value='general';var c=document.getElementById('cameraSelect');if(c)c.value='';refreshCameras();refreshFilms();refreshLenses();var f=document.getElementById('focalInput');if(f){f.value='';f.readOnly=false;f.removeAttribute('min');f.removeAttribute('max');}var q=document.getElementById('quickISO');if(q)q.value=String(keep);var n=document.getElementById('isoNumeric');if(n)n.value=String(keep);sync();recalc();});var wb=document.getElementById('whyToggle'),wh=document.getElementById('whyDetails');wb?.addEventListener('click',function(){var open=wh.style.display==='block';wh.style.display=open?'none':'block';wb.textContent=open?'Why these settings?':'Hide explanation';wb.setAttribute('aria-expanded',String(!open));});refreshCameras();refreshFilms();refreshLenses();sync();recalc();});
+  document.addEventListener('DOMContentLoaded',function(){var st=document.createElement('style');st.textContent='.dashboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.dashboard-actions button{font-weight:650;min-height:46px}.gear-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.gear-heading .section-header{margin:0}#gearReset{width:auto;padding:7px 10px;font-size:12px}.intent-stack{display:grid;gap:14px;padding-top:4px}.intent-row>label{font-size:13px!important;font-weight:650;color:var(--text)!important;margin-bottom:6px!important}.intent-row .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:nowrap}.intent-row .seg-btn{min-width:0;flex:none;padding:10px 5px;font-size:12px}.intent-extra{display:flex;gap:18px;margin-top:12px;align-items:center;flex-wrap:wrap}.recommendation-scope{font-size:12px;color:var(--muted);margin:2px 0 8px}.why-settings{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}#whyToggle{width:auto;padding:7px 10px}#whyDetails{display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--chipBg);font-size:13px;line-height:1.5}#whyDetails ul{margin:0;padding-left:20px}.quick-meter-row{display:flex;align-items:end;gap:10px;margin:0 0 10px}.quick-meter-row label{margin:0;max-width:150px}.quick-meter-row input{margin-top:4px}@media(max-width:520px){.intent-row .seg-btn{font-size:11px;padding:9px 3px}}';document.head.appendChild(st);var wrap=document.querySelector('.wrap'),light=document.getElementById('lightCard'),rec=document.getElementById('recommendedCard'),creative=document.getElementById('creativeCard'),ct=document.getElementById('creativeToggle'),mb=document.getElementById('advancedToggle'),more=document.getElementById('advancedDrawer');if(!gearCard||!wrap||!light||!rec||!creative||!ct||!mb||!more)return;var gh=gearCard.querySelector('.section-header');if(gh)gh.textContent='Gear';if(!document.getElementById('gearReset')){var head=document.createElement('div');head.className='gear-heading';gh.parentNode.insertBefore(head,gh);head.appendChild(gh);var reset=document.createElement('button');reset.id='gearReset';reset.type='button';reset.textContent='Reset gear';head.appendChild(reset);var sub=document.createElement('div');sub.className='sub';sub.style.marginBottom='8px';sub.textContent='Leave this blank for a general recommendation. Add only the equipment details you want the app to account for.';head.insertAdjacentElement('afterend',sub);}var ev=document.getElementById('evCtrl');if(ev&&!document.getElementById('quickISOGroup')){var q=document.createElement('div');q.className='quick-meter-row';q.id='quickISOGroup';q.innerHTML='<label>Working ISO<input type="number" id="quickISO" value="400" min="1" step="1" inputmode="numeric"></label>';ev.parentNode.insertBefore(q,ev);}document.getElementById('quickISO')?.addEventListener('input',function(){var n=document.getElementById('isoNumeric');if(n)n.value=this.value;recalc();});if(!document.getElementById('recommendationScope')){var scope=document.createElement('div');scope.id='recommendationScope';scope.className='recommendation-scope';var output=document.getElementById('output');output.insertAdjacentElement('afterend',scope);var wd=document.createElement('div');wd.className='why-settings';wd.innerHTML='<button type="button" id="whyToggle" aria-expanded="false">Why these settings?</button><div id="whyDetails"></div>';scope.insertAdjacentElement('afterend',wd);}var stack=creative.querySelector('.section-header')?.nextElementSibling;if(stack){stack.className='intent-stack';stack.removeAttribute('style');[].slice.call(stack.children).forEach(function(x){x.className='intent-row';x.removeAttribute('style');});}var extra=document.getElementById('ciTripod2')?.closest('div');if(extra){extra.className='intent-extra';extra.removeAttribute('style');}var actions=document.createElement('div');actions.className='dashboard-actions';var gb=document.createElement('button');gb.type='button';gb.textContent='Gear';actions.appendChild(gb);actions.appendChild(ct);ct.textContent='Creative Intent';ct.style.marginBottom='0';wrap.insertBefore(light,wrap.firstElementChild);light.insertAdjacentElement('afterend',rec);rec.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',gearCard);gearCard.insertAdjacentElement('afterend',creative);creative.insertAdjacentElement('afterend',mb);mb.insertAdjacentElement('afterend',more);gearCard.style.display='none';creative.style.display='none';more.style.display='none';mb.textContent='More Tools';var mh=more.querySelector('.section-header');if(mh)mh.textContent='More Tools';gb.addEventListener('click',function(){var open=gearCard.style.display!=='none';gearCard.style.display=open?'none':'block';gb.textContent=open?'Gear':'Hide Gear';});ct.addEventListener('click',function(){ct.textContent=creative.style.display==='none'?'Creative Intent':'Creative Intent';});mb.addEventListener('click',function(){mb.textContent=more.style.display==='none'?'More Tools':'Close More Tools';});function sync(){var m=currentCaptureMode(),fc=document.getElementById('filmCol'),ic=document.getElementById('isoCol'),is=document.getElementById('isoSelect'),num=document.getElementById('isoNumeric'),qg=document.getElementById('quickISOGroup');if(fc)fc.style.display=m==='film'?'':'none';if(ic)ic.style.display=m==='film'?'':'none';if(is)is.style.display=m==='film'?'':'none';if(num)num.style.display='none';if(qg)qg.style.display=m==='film'?'none':'flex';}sync();modeEl?.addEventListener('change',function(){sync();recalc();});document.getElementById('gearReset')?.addEventListener('click',function(){var keep=getSelectedISO()||400;modeEl.value='general';var c=document.getElementById('cameraSelect');if(c)c.value='';refreshCameras();refreshFilms();refreshLenses();var f=document.getElementById('focalInput');if(f){f.value='';f.readOnly=false;f.removeAttribute('min');f.removeAttribute('max');}var q=document.getElementById('quickISO');if(q)q.value=String(keep);var n=document.getElementById('isoNumeric');if(n)n.value=String(keep);sync();recalc();});var wb=document.getElementById('whyToggle'),wh=document.getElementById('whyDetails');wb?.addEventListener('click',function(){var open=wh.style.display==='block';wh.style.display=open?'none':'block';wb.textContent=open?'Why these settings?':'Hide explanation';wb.setAttribute('aria-expanded',String(!open));});refreshCameras();refreshFilms();refreshLenses();sync();recalc();});
 })();
 </script>
 <script id="v431GeneralExposureFix">
@@ -3262,70 +3210,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="auto-iso-v443.js?v=501"></script>
 <script src="exposure-priority-v442.js?v=500"></script>
 <script src="more-tools-v445.js?v=500"></script>
-<script id="shareAppQrLibrary" src="vendor/qrcodejs.js"></script>
-<script id="shareAppFeature">
-(function(){
-  var SHARE_APP_URL='https://andrewscookies-ops.github.io/Photography_App/';
-  var qrRendered=false;
-  function modal(){ return document.getElementById('shareAppModal'); }
-  function renderQR(){
-    var host=document.getElementById('shareAppQR');
-    if(!host || qrRendered) return;
-    host.innerHTML='';
-    if(typeof QRCode==='function'){
-      try{
-        new QRCode(host,{text:SHARE_APP_URL,width:220,height:220,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
-        qrRendered=true;
-        return;
-      }catch(e){}
-    }
-    host.innerHTML='<div style="max-width:210px;color:#333;font-size:13px;line-height:1.4">QR code could not load. Use Copy Link below.</div>';
-  }
-  function openShareApp(){
-    var m=modal(); if(!m) return;
-    var input=document.getElementById('shareAppUrl'); if(input) input.value=SHARE_APP_URL;
-    var menu=document.getElementById('settingsMenu'); if(menu) menu.style.display='none';
-    m.style.display='flex';
-    renderQR();
-  }
-  function closeShareApp(){ var m=modal(); if(m) m.style.display='none'; }
-  function copiedState(btn){
-    if(!btn) return;
-    var old=btn.textContent;
-    btn.textContent='Copied!';
-    setTimeout(function(){btn.textContent=old;},1200);
-  }
-  function copyLink(){
-    var btn=document.getElementById('copyAppLinkBtn');
-    if(navigator.clipboard && window.isSecureContext){
-      navigator.clipboard.writeText(SHARE_APP_URL).then(function(){copiedState(btn);},fallbackCopy);
-    }else fallbackCopy();
-    function fallbackCopy(){
-      var input=document.getElementById('shareAppUrl');
-      if(!input) return;
-      input.focus(); input.select(); input.setSelectionRange(0,input.value.length);
-      try{ document.execCommand('copy'); copiedState(btn); }catch(e){}
-    }
-  }
-  function nativeShare(){
-    if(navigator.share){
-      navigator.share({title:'Photography App',text:'Photography App',url:SHARE_APP_URL}).catch(function(){});
-    }else{
-      copyLink();
-    }
-  }
-  function bind(){
-    document.getElementById('shareAppBtn')?.addEventListener('click',openShareApp);
-    document.getElementById('shareAppMenuBtn')?.addEventListener('click',openShareApp);
-    document.getElementById('shareAppClose')?.addEventListener('click',closeShareApp);
-    document.getElementById('copyAppLinkBtn')?.addEventListener('click',copyLink);
-    document.getElementById('nativeShareAppBtn')?.addEventListener('click',nativeShare);
-    modal()?.addEventListener('click',function(e){if(e.target===this)closeShareApp();});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape' && modal()?.style.display==='flex')closeShareApp();});
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind); else bind();
-})();
-</script>
 <script id="installHelpFeature">
 (function(){
   function modal(){return document.getElementById('installHelpModal');}
@@ -3347,6 +3231,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=500"></script>
-<script src="field.js?v=501"></script>
+<script src="field.js?v=505"></script>
 </body>
 </html>

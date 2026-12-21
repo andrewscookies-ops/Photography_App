@@ -114,3 +114,42 @@ a{color:var(--accent)}
 #instrument #modes [aria-pressed=true]{background:var(--dial)}
 #cameraMeterFile,#phonePhoto{display:none}
 #settingsMenu button{color:var(--text)}
+.wrap{padding-top:12px}
+#night{margin:0;display:grid;place-items:center}
+#night[aria-pressed=true] svg{fill:currentColor}
+#panelActions{display:flex;gap:6px;margin-top:9px}
+#instrument #panelActions button{flex:1 1 auto;font:600 12px Arial,sans-serif;padding:5px;min-height:34px;box-shadow:inset 0 1px #fff1;background:#ffffff08}
+#instrument #panelActions button[aria-expanded=true]{background:var(--dial);color:var(--ink)}
+#recommendedCard:not(:has(#whyDetails[style*="block"],#altSection[style*="block"],#warning:not(:empty))){display:none}
+#recommendedCard .why-settings{margin:0;padding:0;border:0}
+#recommendedCard .why-settings:not(:has(#whyDetails[style*="block"])){display:none}
+#recommendedCard #warning{margin:0}
+.sliderRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:7px}
+#cameraMeterOpen{display:grid;place-items:center;width:44px;height:44px;padding:0;margin-top:-8px}
+#evDescriptor .ev-numeric{display:flex;align-items:center;flex-wrap:nowrap;gap:9px}
+#evDescriptor .ev-numeric label{min-width:0;flex:0 1 auto;white-space:nowrap}
+#evDescriptor .ev-numeric input{min-width:0;width:78px}
+#evDescriptor #evInput{width:59px}
+#evDescriptor #calBtn{margin-left:auto;font-size:13px;min-height:35px}
+.wrap .dashboard-actions{display:block;margin:0 0 10px}
+#creativeToggle,#expert{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;min-height:44px}
+#creativeToggle{background:var(--ink);color:var(--dial);border-color:var(--ink);font-size:16px}
+#creativeToggle:after,#expert:after{content:'+';font:20px var(--mono)}
+#creativeToggle[aria-expanded=true]:after,#expert[aria-expanded=true]:after{content:'−'}
+#creativeCard>.section-header{display:none}
+#creativeCard label{color:var(--muted)!important}
+#fieldBook{margin-bottom:0;border-radius:6px 6px 0 0;padding:0 14px}
+#advancedDrawer.more-tools-v445{margin-top:0;border-radius:0 0 6px 6px;border-top:0;padding-top:0}
+#fieldBook summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 6px;min-height:48px}
+#fieldBook summary::-webkit-details-marker{display:none}
+#fieldBook summary:before{content:'›';width:18px;text-align:center;color:var(--muted);font-size:20px}
+#fieldBook details[open]>summary:before{transform:rotate(90deg)}
+@media(max-width:370px){#evDescriptor .ev-numeric{gap:5px}#evDescriptor .ev-numeric input{width:65px;padding-inline:2px}#evDescriptor #evInput{width:48px}#evDescriptor #calBtn{padding:4px!important;font-size:12px}}
+#instrument #panelActions button{width:auto;flex:1 1 max-content;white-space:nowrap}
+@media(max-width:350px){#instrument #panelActions button{font-size:11px;padding-inline:3px}}
+@media(max-width:360px){body header{padding-inline:8px}body header>div:last-child{gap:4px!important}body header .icon-btn{width:34px!important}#panelActions{gap:4px}}
+@media(max-width:374px){
+ #evDescriptor #evInput{width:50px!important}
+ #evDescriptor #luxInput{width:70px!important}
+ #evDescriptor .ev-numeric label{gap:3px}
+}
