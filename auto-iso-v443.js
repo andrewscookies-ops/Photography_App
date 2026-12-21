@@ -76,7 +76,8 @@
       t=locks.t||Math.min(t,locks.maxTime);
     }
     var raw=100*N*N/(Math.pow(2,ev)*Math.max(t,1/32000));
-    raw*=Math.pow(2,(ci.grain-0.5)*1.33);
+    // With both dials locked, ISO is the only way to reach the metered EV.
+    if(!(locks?.N&&locks.t))raw*=Math.pow(2,(ci.grain-0.5)*1.33);
     var lo=(c&&c.iso_min)||AUTO_STEPS[0],hi=(c&&c.iso_max)||AUTO_STEPS[AUTO_STEPS.length-1];
     lo=clamp(Math.max(lo,Number(document.getElementById("isoFloor")?.value)||25),AUTO_STEPS[0],AUTO_STEPS[AUTO_STEPS.length-1]);
     hi=clamp(Math.min(hi,Number(document.getElementById("isoCeiling")?.value)||51200),lo,AUTO_STEPS[AUTO_STEPS.length-1]);
@@ -203,6 +204,7 @@
       if(autoOn){var v=calculate();putISO(v);return v;}
       autoCtx=null;return manualISO();
     };
+    window.refreshISOControls=updateUI;
     var baseRecalc=recalc;
     recalc=function(){baseRecalc();updateUI();enhanceWhy();};
     var b=document.getElementById('isoAutoBtn');

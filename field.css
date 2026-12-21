@@ -6,7 +6,8 @@
 :root[data-theme=dark]{--bg:#191a18;--card:#30312d;--text:#f3eddd;--muted:#ccc6b8;--border:#595a51;--accent:#ff8968;--btn-bg:#41423c;--btn-bg-hover:#505149;--chipBg:#242521}
 @media(prefers-color-scheme:dark){:root:root:not([data-theme=light]){--bg:#191a18;--card:#30312d;--text:#f3eddd;--muted:#ccc6b8;--border:#595a51;--accent:#ff8968;--btn-bg:#41423c;--btn-bg-hover:#505149;--chipBg:#242521}}
 :root:root.redLight,:root:root.redLight:not([data-theme=light]){--bg:#080100;--card:#160502;--text:#ff7056;--muted:#e16150;--border:#772f23;--accent:#ff684f;--btn-bg:#2a0905;--btn-bg-hover:#35110d;--chipBg:#170300;--dial:#ff624c;--ink:#100100;--pointer:#ff4a31;color-scheme:dark}
-.redLight body{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(318deg)}
+/* A filter on body makes fixed dialogs scroll with the page. */
+.redLight body>:is(.wrap,header,.modal,dialog){filter:grayscale(1) sepia(1) saturate(6) hue-rotate(318deg)}
 .redLight #instrument,.redLight header{background:#100100}
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
 body header{background:var(--ink);color:var(--dial);border-bottom:3px solid #141510;min-height:54px;padding:7px max(14px,calc(50% - 320px));gap:6px}

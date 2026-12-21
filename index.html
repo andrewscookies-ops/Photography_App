@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meter Pro</title>
+<script>
+  // Set this before layout so a refresh can't restore an old tool's scroll offset.
+  if ('scrollRestoration' in history) history.scrollRestoration='manual';
+</script>
 <meta name="author" content="Andrew Harris">
 <meta name="theme-color" content="#262623">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -415,7 +419,7 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=538">
+<link rel="stylesheet" href="field.css?v=539">
 </head>
 <body>
 <header>
@@ -567,7 +571,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.38 — December 2026<br><br>
+      Version 5.0.39 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew Harris<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -677,7 +681,7 @@
       <div id="meterSourceLine" class="meter-source-line">Scene estimate</div>
       <div class="ev-numeric">
         <label>EV<input type="number" id="evInput" value="13" step="0.1"></label>
-        <label>≈ lux<input type="number" id="luxInput" value="20480"></label>
+        <label>≈ lux<input type="number" id="luxInput" step="any" min="0" value="20480"></label>
       </div>
       <div class="sub" style="margin-top:-6px">Lux is an approximate reference here; EV is the exposure value used by the app.</div>
       <div class="ambient-actions">
@@ -811,12 +815,13 @@
     </div>
     <div>
       <label>Working ISO (defaults to current ISO)</label>
-      <input id="calISO" type="number" min="3" max="25600" step="1" value="400">
+      <input id="calISO" type="number" min="1" step="1" value="400">
       <label>Aperture f/N</label>
-      <input id="calN" type="number" min="0.7" max="64" step="0.1" value="1.8">
+      <input id="calN" type="number" min="0.1" step="any" value="1.8">
       <label>Shutter time</label>
       <input id="calT" type="text" value="1/125">
       <div class="sub">Examples: 1/60, 1/1000, 0.5, 2</div>
+      <div id="calError" role="alert"></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:12px">
       <button id="calApply">Set EV from meter</button>
@@ -935,7 +940,7 @@ function refreshISOForSelectedBrand(){
                    .sort(function(a,b){ return a-b; });
   if(isos.length === 0){
     // fallback list so the control never ends up empty
-    isos = [50,100,200,400,800,1600,3200];
+    isos = [50,100,125,160,200,400,800,1600,3200];
   }
   var cur = parseInt(isoSel.value||'400',10);
   isoSel.innerHTML = isos.map(function(i){ return '<option value="'+i+'">'+i+'</option>'; }).join('');
@@ -1391,7 +1396,7 @@ function ambientEV(){
   return Math.max(EV_MIN, Math.min(EV_MAX,Number.isFinite(n)?n:ambientEvStored));
 }
 function incidentEV(){
-  return isFinite(incidentEvStored)?incidentEvStored:null;
+  return Number.isFinite(incidentEvStored)?incidentEvStored:null;
 }
 function effectiveEV(){
   var inc=incidentEV();
@@ -1440,6 +1445,13 @@ function updateIncidentDial(){
   el('incidentNote').textContent=active?
     (Math.abs(diff)<.05?'Matches the scene reading.':Math.abs(diff).toFixed(1)+' EV '+(diff>0?'above':'below')+' the scene reading.'):
     'Set the light falling on your subject.';
+}
+function selectSceneReading(){
+  exposureMeterSource='scene';
+  incidentEvStored=null;
+  window.__phoneMeterEV=null;
+  document.getElementById('incidentExactInput').value='';
+  document.getElementById('incidentError').textContent='';
 }
 function setIncidentEV(ev){
   const active=Number.isFinite(ev);
@@ -1605,7 +1617,7 @@ function lensApertureAtFocal(lens,focal){
   if(lens.type==='prime')return{minA:lens.max_aperture,maxA:lens.min_aperture};
   var t=(focal-lens.focal_min_mm)/(lens.focal_max_mm-lens.focal_min_mm);
   var w=lens.max_aperture_wide,te=(lens.max_aperture_tele||w),c=Math.max(0,Math.min(1,isFinite(t)?t:0));
-  var maxA=w+c*(te-w);
+  var maxA=Number((w+c*(te-w)).toFixed(1));
   return{minA:maxA,maxA:lens.min_aperture}
 }
 
@@ -1696,68 +1708,34 @@ function getCI(){
   var panning=!!document.getElementById('ciPanning2')?.checked;
   return {blur,freeze,grain,tripod,panning};
 }
-  // Calibrate to meter handlers
-  (function(){
-    var btn=document.getElementById('calBtn'); if(!btn) return;
-    btn.addEventListener('click',function(){
-      try{
-        var isoSel=document.getElementById('isoSelect');
-        var iso=parseInt(isoSel?.value,10)||400;
-        document.getElementById('calISO').value=iso;
-        // Prefill from current recommendation if parsable
-        var out=document.getElementById('output')?.textContent||'';
-        var Nm=parseFloat(out.match(/f\/([0-9.]+)/)?.[1]);
-        var tm=out.match(/\b(\d+\/\d+|[0-9]*\.?[0-9]+s?)\b/);
-        document.getElementById('calN').value = isFinite(Nm)?Nm:1.8;
-        document.getElementById('calT').value = tm?tm[1]:'1/125';
-      }catch(e){}
-      openModal('calModal');
-    });
-    var apply=document.getElementById('calApply'); if(apply){
-      apply.addEventListener('click',function(){
-        try{
-          var ISO=parseInt(document.getElementById('calISO').value,10)||400;
-          var N=parseFloat(document.getElementById('calN').value)||1.8;
-          var t=parseShutterText(document.getElementById('calT').value);
-          if(!(t>0)){ alert('Enter shutter like 1/60 or 0.5'); return; }
-          var ev = evFromExposure(N,t,ISO);
-          if(!isFinite(ev)){ alert('Could not compute EV'); return; }
-          ev = Math.max(-4, Math.min(16, ev));
-          exposureMeterSource='scene'; window.__phoneMeterEV=null;updateMeterSourceUI();
-          if(typeof window.setEvControlValue==='function'){
-            window.setEvControlValue(ev, 'cal');
-          }else{
-            document.getElementById('evSlider').value=ev;
-            document.getElementById('evInput').value=ev.toFixed(1);
-            document.getElementById('luxInput').value=Math.round(evToLux(ev));
-            if(typeof storeAmbientEV==='function'){ storeAmbientEV(ev); }
-            updateEvDescriptor(ev);
-            recalc();
-          }
-          closeModal('calModal');
-        }catch(err){ alert('Calibration failed: '+err.message); }
-      });
-    }
-        var reset=document.getElementById('calReset'); if(reset){
-      reset.addEventListener('click',function(){
-        try{
-          var ev=13; // default EV
-          exposureMeterSource='scene'; window.__phoneMeterEV=null;updateMeterSourceUI();
-          if(typeof window.setEvControlValue==='function'){
-            window.setEvControlValue(ev, 'cal');
-          }else{
-            document.getElementById('evSlider').value=ev;
-            document.getElementById('evInput').value=ev.toFixed(1);
-            document.getElementById('luxInput').value=Math.round(evToLux(ev));
-            if(typeof storeAmbientEV==='function'){ storeAmbientEV(ev); }
-            updateEvDescriptor(ev);
-            recalc();
-          }
-          closeModal('calModal');
-        }catch(err){ alert('Reset failed: '+err.message); }
-      });
-    }
-  })();
+// Calibration uses the displayed pair, including any manual dial settings.
+(function(){
+  const el=id=>document.getElementById(id);
+  el('calBtn').onclick=()=>{
+    const reading=window.fieldExposure;
+    el('calISO').value=reading?.iso??getSelectedISO();
+    el('calN').value=reading?.N??8;
+    el('calT').value=fmtSh(reading?.t??1/125);
+    el('calError').textContent='';
+    openModal('calModal');
+  };
+  function apply(ev){
+    selectSceneReading();
+    setEvControlValue(ev,'cal');
+    closeModal('calModal');
+  }
+  el('calApply').onclick=()=>{
+    const iso=el('calISO').valueAsNumber,n=el('calN').valueAsNumber;
+    const t=parseShutterText(el('calT').value);
+    const ev=evFromExposure(n,t,iso);
+    if(!Number.isInteger(iso)||!Number.isFinite(ev)){
+      el('calError').textContent='Enter a positive whole ISO, an aperture and a shutter time such as 1/125.';
+    }else if(ev<EV_MIN||ev>EV_MAX){
+      el('calError').textContent='Reading outside the −4 to 16 EV range.';
+    }else apply(ev);
+  };
+  el('calReset').onclick=()=>apply(13);
+})();
 function updateCISummary(){
   var c=getCI();
   var words=[];
@@ -1985,7 +1963,14 @@ function buildFullAlternatives(ev,film,lens,focal,camera){
 }
 // Helper: enforce focal constraints without fighting the user while they type.
 function updateFocalConstraint(lens, normalizeValue){
-  var fi=document.getElementById('focalInput'); if(!fi||!lens) return;
+  var fi=document.getElementById('focalInput'); if(!fi)return;
+  if(!lens){
+    if(fi.dataset.lastValidFocal!==undefined)fi.value='';
+    delete fi.dataset.lastValidFocal;
+    fi.readOnly=false;
+    fi.removeAttribute('min');fi.removeAttribute('max');fi.removeAttribute('step');
+    return;
+  }
   var normalize = normalizeValue !== false;
   if(lens.type==='prime'){
     fi.readOnly=true; fi.min=lens.focal_mm; fi.max=lens.focal_mm; fi.step=1;
@@ -2128,6 +2113,7 @@ function refreshLenses(){
   }
 }
 function handleSelectCustoms(){
+  document.getElementById('isoSelect').addEventListener('change',()=>recalc());
   document.getElementById('cameraSelect').addEventListener('change',function(){
     if(this.value==='__custom__'){openCustom('camera');}
     else { refreshLenses(); recalc(); }
@@ -2143,7 +2129,7 @@ function handleSelectCustoms(){
           var f=(lens.type==='prime')?lens.focal_mm:Math.round((lens.focal_min_mm+lens.focal_max_mm)/2);
           var fi=document.getElementById('focalInput'); if(fi){ fi.value=f; }
           updateFocalConstraint(lens);
-        }
+        }else updateFocalConstraint(null);
       }catch(e){}
       recalc();
     }
@@ -2159,6 +2145,8 @@ function handleSelectCustoms(){
 
 // ===== Custom Modal =====
 function openCustom(type){
+  const trigger=document.getElementById(type+'Select');
+  if(trigger?.value==='__custom__')trigger.value=trigger.dataset.current||'';
   var titleMap={camera:'Add Custom Camera', lens:'Add Custom Lens', film:'Add Custom Film'};
   document.getElementById('customTitle').textContent=titleMap[type]||'Add Custom';
   var form=document.getElementById('customForm'); form.innerHTML='';
@@ -2192,7 +2180,7 @@ function openCustom(type){
       +'<label>Pull limit (stops)</label><input id="f_pull" type="number" value="1">';
   }
     var manage=document.getElementById('manageModal');
-  var wasManageOpen = manage && manage.style.display!=='none';
+  var wasManageOpen = manage && manage.style.display==='flex';
   if(wasManageOpen){
     manage.setAttribute('data-return','1');
     closeModal('manageModal');
@@ -2233,7 +2221,11 @@ function openCustom(type){
         if(!obj.name||!obj.mount){alert('Name and mount required');return}
         addToStore('lenses',obj);
         refreshLenses();
-        document.getElementById('lensSelect').value=obj.name;
+        var lensSelect=document.getElementById('lensSelect');
+        if([...lensSelect.options].some(o=>o.value===obj.name)){
+          lensSelect.value=obj.name;
+          updateFocalConstraint(obj,true);
+        }
         try{ renderManageList(); }catch(e){}
   } else if(type==='film'){
         var obj={name:document.getElementById('f_name').value.trim(),
@@ -2245,7 +2237,7 @@ function openCustom(type){
         addToStore('films',obj);
         refreshFilms();
         document.getElementById('filmSelect').value=obj.brand;
-        try{refreshISOForSelectedBrand()}catch(e){}
+        refreshISOForSelectedBrand();document.getElementById('isoSelect').value=obj.box_iso;
         try{ renderManageList(); }catch(e){}  }
       closeModal('customModal'); recalc();
             var manage=document.getElementById('manageModal');
@@ -2471,7 +2463,10 @@ function updatePushPull(){
     var r = track.getBoundingClientRect();
     return Math.max(0, Math.min(1, (x - r.left)/Math.max(1, r.width)));
   }
-  function fmtLux(ev){ return Math.round(Math.pow(2,ev)*2.5); }
+  function fmtLux(ev){
+    const lx=evToLux(ev);
+    return lx<10?Number(lx.toFixed(2)):Math.round(lx);
+  }
 
   function scheduleDragRecalc(){
     if(dragRecalcTimer!==null) return;
@@ -2483,7 +2478,8 @@ function updatePushPull(){
   }
 
   function setEV(ev, source){
-    ev = clamp(+ev || 0);
+    if(source==='kb'||source==='drag')selectSceneReading();
+    ev = Math.round(clamp(+ev || 0)*10)/10;
     var t = evToT(ev);
     var left = 14 + t*(ctrl.clientWidth-28); // 14px side padding
     handle.style.left = 'calc('+(100*t)+'% + '+(14-28*t)+'px)';
@@ -2498,8 +2494,8 @@ function updatePushPull(){
     }
     var evInput=document.getElementById('evInput');
     var luxInput=document.getElementById('luxInput');
-    if(evInput && document.activeElement!==evInput){ evInput.value = ev.toFixed(1); }
-    if(luxInput && document.activeElement!==luxInput){ luxInput.value = fmtLux(ev); }
+    if(evInput && (source!=='input'||document.activeElement!==evInput)){ evInput.value = ev.toFixed(1); }
+    if(luxInput && (source!=='input'||document.activeElement!==luxInput)){ luxInput.value = fmtLux(ev); }
     ctrl.setAttribute('aria-valuenow', ev.toFixed(1));
     if(hidden){ hidden.value = ev; }
     if(typeof storeAmbientEV === 'function'){ storeAmbientEV(ev); }
@@ -2615,6 +2611,7 @@ function updatePushPull(){
     ctrl.addEventListener('pointerdown', function(e){
       if(e.pointerType==='mouse' && e.button!==0) return;
       if(e.isPrimary===false) return;
+      if(['evInput','luxInput'].includes(document.activeElement?.id))document.activeElement.blur();
       activePointerId=e.pointerId;
       if(captureSupported){
         try{ ctrl.setPointerCapture(e.pointerId); }catch(_e){}
@@ -2670,6 +2667,7 @@ function updatePushPull(){
           if(raw==='' || raw==='-' || raw==='.' || raw==='-.') return;
           var parsed=parseFloat(raw); if(!isFinite(parsed)) return;
           var ev=clamp(parsed);
+          selectSceneReading();
           setEV(ev, 'input');
           recalc();
         });
@@ -2686,15 +2684,13 @@ function updatePushPull(){
           var raw=String(this.value).trim(); if(raw==='') return;
           var lx=parseFloat(raw); if(!isFinite(lx) || lx<0) return;
           var ev=clamp(Math.log2(Math.max(1e-6,lx)/2.5));
+          selectSceneReading();
           setEV(ev, 'input');
           recalc();
         });
         lxIn.addEventListener('blur', function(){
-          var lx=parseFloat(this.value);
-          if(!isFinite(lx) || lx<0){ lx=fmtLux(parseFloat(hidden?.value)||13); }
-          this.value=String(Math.round(lx));
-          var ev=clamp(Math.log2(Math.max(1e-6,lx)/2.5));
-          setEV(ev,'input'); recalc();
+          // Focusing the rounded lux display must never re-meter the scene.
+          this.value=fmtLux(Number(hidden.value));
         });
       }
       // Also keep hidden slider in sync with custom slider
@@ -2973,12 +2969,12 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
   nearestAperture=function(N,lens,camera){try{var step=(camera&&camera.aperture_step)||'third',q=(step==='full')?0.5:(1/6),v=Math.pow(2,Math.round(Math.log2(N)/q)*q),f=parseFloat(document.getElementById('focalInput')?.value);if(!(isFinite(f)&&f>0))f=(lens&&lens.type==='prime')?lens.focal_mm:50;var ap=lensApertureAtFocal(lens||GENERAL_LENS,f);return parseFloat(Math.max(ap.minA,Math.min(ap.maxA,v)).toFixed(1));}catch(e){return parseFloat((N||5.6).toFixed(1));}};
   refreshCameras=function(){var sel=document.getElementById('cameraSelect');if(!sel)return;var prev=sel.value||'',customs=(loadUserStore().cameras||[]),m=currentCaptureMode(),opts=['<option value="">No specific camera</option>'];if(customs.length)opts.push('<optgroup label="Custom / Recent">'+customs.map(function(c){return'<option value="'+c.name+'">'+c.name+'</option>';}).join('')+'</optgroup>');if(m==='general'||showAllBuiltinsEnabled()){opts.push('<optgroup label="Built-in (Film)">'+camerasBuiltin.map(function(c){return'<option value="'+c.name+'">'+c.name+'</option>';}).join('')+'</optgroup>');opts.push('<optgroup label="Built-in (Digital)">'+camerasDigitalBuiltin.map(function(c){return'<option value="'+c.name+'">'+c.name+'</option>';}).join('')+'</optgroup>');}else{var pool=m==='digital'?camerasDigitalBuiltin:camerasBuiltin;opts.push('<optgroup label="Built-in">'+pool.map(function(c){return'<option value="'+c.name+'">'+c.name+'</option>';}).join('')+'</optgroup>');}opts.push('<option value="__custom__">Custom…</option>');sel.innerHTML=opts.join('');sel.value=[].slice.call(sel.options).some(function(x){return x.value===prev;})?prev:'';};
   refreshFilms=function(){var sel=document.getElementById('filmSelect');if(!sel)return;var prev=sel.value||'',customs=(loadUserStore().films||[]);function brands(a){var z={},r=[];a.forEach(function(f){var b=brandOfFilm(f);if(b&&!z[b]){z[b]=1;r.push(b);}});return r;}var cb=brands(customs),bb=brands(filmsBuiltin),opts=['<option value="">No specific film stock</option>'];if(cb.length)opts.push('<optgroup label="Custom / Recent">'+cb.map(function(b){return'<option value="'+b+'">'+b+'</option>';}).join('')+'</optgroup>');opts.push('<optgroup label="Built-in">'+bb.map(function(b){return'<option value="'+b+'">'+b+'</option>';}).join('')+'</optgroup><option value="__custom__">Custom…</option>');sel.innerHTML=opts.join('');sel.value=[].slice.call(sel.options).some(function(x){return x.value===prev;})?prev:'';if(sel.value){try{refreshISOForSelectedBrand();}catch(e){}}else{var is=document.getElementById('isoSelect');if(is){is.innerHTML=[50,100,125,160,200,400,800,1600,3200].map(function(x){return'<option value="'+x+'">'+x+'</option>';}).join('');is.value='400';}}};
-  refreshLenses=function(){var cn=document.getElementById('cameraSelect')?.value||'',sel=document.getElementById('lensSelect');if(!sel)return;var prev=sel.value||'',cam=findCameraByName(cn);if(!cam){sel.innerHTML='<option value="">No specific lens</option><option value="__custom__">Custom…</option>';sel.value='';var f=document.getElementById('focalInput');if(f){f.readOnly=false;f.removeAttribute('min');f.removeAttribute('max');}return;}var all=(loadUserStore().lenses||[]).concat(builtinLensesForMode(currentCaptureMode(),showAllBuiltinsEnabled())),list=all.filter(function(l){return l.mount===cam.mount;}),customs=(loadUserStore().lenses||[]).filter(function(l){return l.mount===cam.mount;}),opts=['<option value="">No specific lens</option>'];if(customs.length)opts.push('<optgroup label="Custom / Recent">'+customs.map(function(l){return'<option value="'+l.name+'">'+l.name+'</option>';}).join('')+'</optgroup>');opts.push('<optgroup label="Built-in">'+list.map(function(l){return'<option value="'+l.name+'">'+l.name+'</option>';}).join('')+'</optgroup><option value="__custom__">Custom…</option>');sel.innerHTML=opts.join('');sel.value=[].slice.call(sel.options).some(function(x){return x.value===prev;})?prev:'';var lens=findLensByName(sel.value);if(lens)updateFocalConstraint(lens,true);};
+  refreshLenses=function(){var cn=document.getElementById('cameraSelect')?.value||'',sel=document.getElementById('lensSelect');if(!sel)return;var prev=sel.value||'',cam=findCameraByName(cn);if(!cam){sel.innerHTML='<option value="">No specific lens</option><option value="__custom__">Custom…</option>';sel.value='';updateFocalConstraint(null);return;}var all=(loadUserStore().lenses||[]).concat(builtinLensesForMode(currentCaptureMode(),showAllBuiltinsEnabled())),list=all.filter(function(l){return l.mount===cam.mount;}),customs=(loadUserStore().lenses||[]).filter(function(l){return l.mount===cam.mount;}),opts=['<option value="">No specific lens</option>'];if(customs.length)opts.push('<optgroup label="Custom / Recent">'+customs.map(function(l){return'<option value="'+l.name+'">'+l.name+'</option>';}).join('')+'</optgroup>');opts.push('<optgroup label="Built-in">'+list.map(function(l){return'<option value="'+l.name+'">'+l.name+'</option>';}).join('')+'</optgroup><option value="__custom__">Custom…</option>');sel.innerHTML=opts.join('');sel.value=[].slice.call(sel.options).some(function(x){return x.value===prev;})?prev:'';var lens=findLensByName(sel.value);updateFocalConstraint(lens,true);};
   getSelectedISO=function(){var m=currentCaptureMode();if(m==='film')return Math.max(1,parseInt(document.getElementById('isoSelect')?.value,10)||400);return Math.max(1,parseInt(document.getElementById('quickISO')?.value,10)||parseInt(document.getElementById('isoNumeric')?.value,10)||400);};
   function foc(l){if(l)return focalValueForLens(l);var v=parseFloat(document.getElementById('focalInput')?.value);return isFinite(v)&&v>0?v:NaN;}
   function why(rec,ev,cam,lens,film,focal){var h=document.getElementById('whyDetails');if(!h)return;var ci=getCI(),a=[],d=EV_DESC[String(Math.round(ev))]||('EV '+ev.toFixed(1));a.push(d+' (EV '+ev.toFixed(1)+') sets the available light.');a.push('ISO '+rec.iso+' sets the working sensitivity.');if(isFinite(focal)&&focal>0)a.push(Math.round(focal)+'mm affects depth of field and handheld camera-shake risk; longer focal lengths generally need faster handheld shutter speeds.');if(lens){var lf=isFinite(focal)?focal:focalValueForLens(lens),ap=lensApertureAtFocal(lens,lf);a.push(lens.name+' limits the usable aperture range here to about f/'+ap.minA.toFixed(1)+' through f/'+ap.maxA.toFixed(1)+'.');}if(cam)a.push(cam.name+' contributes its shutter limit and exposure-step increments.');if(film)a.push(film.name+' contributes its box speed (ISO '+film.box_iso+') and push/pull guidance.');if(ci.blur!==0.5)a.push(ci.blur>0.5?'Your shallow-depth choice pushes toward a wider aperture.':'Your deep-depth choice pushes toward a smaller aperture.');if(ci.freeze!==0.5)a.push(ci.freeze>0.5?'Your motion choice pushes toward a faster shutter.':'Your motion-blur choice allows a slower shutter.');if(!cam&&!lens&&!film)a.push('No specific gear is selected, so this is a general exposure recommendation rather than a simulated default camera setup.');h.innerHTML='<ul>'+a.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ul>';}
   recalc=function(){var out=document.getElementById('output'),warn=document.getElementById('warning');if(!out||!warn)return;var cn=document.getElementById('cameraSelect')?.value||'',ln=document.getElementById('lensSelect')?.value||'';if(cn==='__custom__'||ln==='__custom__')return;var cam=findCameraByName(cn)||null,lens=findLensByName(ln)||null,film=currentFilm(),focal=foc(lens),ev=effectiveEV(),cc=cam||GENERAL_CAMERA,cl=lens||GENERAL_LENS,rec=recommend(ev,film,cl,focal,cc);var w=String(rec.warns||'').split(' • ').filter(function(x){if(!cam&&(x.indexOf('camera capability')>=0||x.indexOf('Use ND')===0))return false;if(!lens&&x.indexOf('Aperture limit:')===0)return false;return true;}).join(' • ');var txt='ISO '+rec.iso+' • f/'+rec.N.toFixed(1)+' • '+fmtSh(rec.t);if(out.textContent!==txt){out.textContent=txt;if(!window.__evDragging){out.classList.remove('flash-animate');void out.offsetWidth;out.classList.add('flash-animate');}}var hr=document.getElementById('headerRecommendation');if(hr)hr.textContent=txt;warn.textContent=w;var sc=document.getElementById('recommendationScope');if(sc){var a=[];if(cam)a.push(cam.name);if(lens)a.push(lens.name);if(film)a.push(film.name);sc.textContent=a.length?'Refined for: '+a.join(' • '):'General recommendation — no specific camera, lens, or film limits applied.';}why(rec,ev,cam,lens,film,focal);try{var c=buildCompactAlternatives(ev,film,cl,isFinite(focal)?focal:50,cc,rec),tb=document.querySelector('#altTable tbody');if(tb){tb.innerHTML='';c.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r.iso+'</td><td>f/'+r.N.toFixed(1)+'</td><td>'+fmtSh(r.t)+'</td>';tb.appendChild(tr);});}var f=buildFullAlternatives(ev,film,cl,isFinite(focal)?focal:50,cc),tbf=document.querySelector('#altTableFull tbody');if(tbf){tbf.innerHTML='';f.forEach(function(r){var tr=document.createElement('tr');tr.innerHTML='<td>'+r.iso+'</td><td>f/'+r.N.toFixed(1)+'</td><td>'+fmtSh(r.t)+'</td>';tbf.appendChild(tr);});}}catch(e){}updateDOF();updateMotion();updateBracket();updateReciprocity();updatePushPull();};
-  document.addEventListener('DOMContentLoaded',function(){var st=document.createElement('style');st.textContent='.dashboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.dashboard-actions button{font-weight:650;min-height:46px}.gear-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.gear-heading .section-header{margin:0}#gearReset{width:auto;padding:7px 10px;font-size:12px}.intent-stack{display:grid;gap:14px;padding-top:4px}.intent-row>label{font-size:13px!important;font-weight:650;color:var(--text)!important;margin-bottom:6px!important}.intent-row .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:nowrap}.intent-row .seg-btn{min-width:0;flex:none;padding:10px 5px;font-size:12px}.intent-extra{display:flex;gap:18px;margin-top:12px;align-items:center;flex-wrap:wrap}.recommendation-scope{font-size:12px;color:var(--muted);margin:2px 0 8px}.why-settings{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}#whyToggle{width:auto;padding:7px 10px}#whyDetails{margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--chipBg);font-size:13px;line-height:1.5}#whyDetails ul{margin:0;padding-left:20px}.quick-meter-row{display:flex;align-items:end;gap:10px;margin:0 0 10px}.quick-meter-row label{margin:0;max-width:150px}.quick-meter-row input{margin-top:4px}@media(max-width:520px){.intent-row .seg-btn{font-size:11px;padding:9px 3px}}';document.head.appendChild(st);var wrap=document.querySelector('.wrap'),light=document.getElementById('lightCard'),rec=document.getElementById('recommendedCard'),creative=document.getElementById('creativeCard'),ct=document.getElementById('creativeToggle'),mb=document.getElementById('advancedToggle'),more=document.getElementById('advancedDrawer');if(!gearCard||!wrap||!light||!rec||!creative||!ct||!mb||!more)return;var gh=gearCard.querySelector('.section-header');if(gh)gh.textContent='Gear';if(!document.getElementById('gearReset')){var head=document.createElement('div');head.className='gear-heading';gh.parentNode.insertBefore(head,gh);head.appendChild(gh);var reset=document.createElement('button');reset.id='gearReset';reset.type='button';reset.textContent='Reset gear';head.appendChild(reset);var sub=document.createElement('div');sub.className='sub';sub.style.marginBottom='8px';sub.textContent='Leave this blank for a general recommendation. Add only the equipment details you want the app to account for.';head.insertAdjacentElement('afterend',sub);}var ev=document.getElementById('evCtrl');if(ev&&!document.getElementById('quickISOGroup')){var q=document.createElement('div');q.className='quick-meter-row';q.id='quickISOGroup';q.innerHTML='<label>Working ISO<input type="number" id="quickISO" value="400" min="1" step="1" inputmode="numeric"></label>';ev.parentNode.insertBefore(q,ev);}document.getElementById('quickISO')?.addEventListener('input',function(){var n=document.getElementById('isoNumeric');if(n)n.value=this.value;recalc();});if(!document.getElementById('recommendationScope')){var scope=document.createElement('div');scope.id='recommendationScope';scope.className='recommendation-scope';var output=document.getElementById('output');output.insertAdjacentElement('afterend',scope);var wd=document.createElement('div');wd.className='why-settings';wd.innerHTML='<a href="#whyDetails" id="whyToggle" aria-expanded="false">Why these settings?</a><div id="whyDetails" hidden></div>';scope.insertAdjacentElement('afterend',wd);}var stack=creative.querySelector('.section-header')?.nextElementSibling;if(stack){stack.className='intent-stack';stack.removeAttribute('style');[].slice.call(stack.children).forEach(function(x){x.className='intent-row';x.removeAttribute('style');});}var extra=document.getElementById('ciTripod2')?.closest('div');if(extra){extra.className='intent-extra';extra.removeAttribute('style');}var actions=document.createElement('div');actions.className='dashboard-actions';var gb=document.createElement('button');gb.type='button';gb.textContent='Gear';gb.id='gearToggle';actions.append(ct,gb);ct.textContent='Creative Intent';ct.style.marginBottom='0';wrap.insertBefore(light,wrap.firstElementChild);light.insertAdjacentElement('afterend',rec);rec.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',gearCard);gearCard.insertAdjacentElement('afterend',creative);creative.insertAdjacentElement('afterend',mb);mb.insertAdjacentElement('afterend',more);gearCard.hidden=true;creative.hidden=true;creative.style.display='';more.style.display='none';mb.textContent='More Tools';var mh=more.querySelector('.section-header');if(mh)mh.textContent='More Tools';mb.addEventListener('click',function(){mb.textContent=more.style.display==='none'?'More Tools':'Close More Tools';});function sync(){var m=currentCaptureMode(),fc=document.getElementById('filmCol'),ic=document.getElementById('isoCol'),is=document.getElementById('isoSelect'),num=document.getElementById('isoNumeric'),qg=document.getElementById('quickISOGroup');if(fc)fc.style.display=m==='film'?'':'none';if(ic)ic.style.display=m==='film'?'':'none';if(is)is.style.display=m==='film'?'':'none';if(num)num.style.display='none';if(qg)qg.style.display=m==='film'?'none':'flex';}sync();modeEl?.addEventListener('change',function(){sync();recalc();});document.getElementById('gearReset')?.addEventListener('click',function(){var keep=getSelectedISO()||400;modeEl.value='general';var c=document.getElementById('cameraSelect');if(c)c.value='';refreshCameras();refreshFilms();refreshLenses();var f=document.getElementById('focalInput');if(f){f.value='';f.readOnly=false;f.removeAttribute('min');f.removeAttribute('max');}var q=document.getElementById('quickISO');if(q)q.value=String(keep);var n=document.getElementById('isoNumeric');if(n)n.value=String(keep);sync();recalc();});refreshCameras();refreshFilms();refreshLenses();sync();recalc();});
+  document.addEventListener('DOMContentLoaded',function(){var st=document.createElement('style');st.textContent='.dashboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.dashboard-actions button{font-weight:650;min-height:46px}.gear-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.gear-heading .section-header{margin:0}#gearReset{width:auto;padding:7px 10px;font-size:12px}.intent-stack{display:grid;gap:14px;padding-top:4px}.intent-row>label{font-size:13px!important;font-weight:650;color:var(--text)!important;margin-bottom:6px!important}.intent-row .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:nowrap}.intent-row .seg-btn{min-width:0;flex:none;padding:10px 5px;font-size:12px}.intent-extra{display:flex;gap:18px;margin-top:12px;align-items:center;flex-wrap:wrap}.recommendation-scope{font-size:12px;color:var(--muted);margin:2px 0 8px}.why-settings{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}#whyToggle{width:auto;padding:7px 10px}#whyDetails{margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--chipBg);font-size:13px;line-height:1.5}#whyDetails ul{margin:0;padding-left:20px}.quick-meter-row{display:flex;align-items:end;gap:10px;margin:0 0 10px}.quick-meter-row label{margin:0;max-width:150px}.quick-meter-row input{margin-top:4px}@media(max-width:520px){.intent-row .seg-btn{font-size:11px;padding:9px 3px}}';document.head.appendChild(st);var wrap=document.querySelector('.wrap'),light=document.getElementById('lightCard'),rec=document.getElementById('recommendedCard'),creative=document.getElementById('creativeCard'),ct=document.getElementById('creativeToggle'),mb=document.getElementById('advancedToggle'),more=document.getElementById('advancedDrawer');if(!gearCard||!wrap||!light||!rec||!creative||!ct||!mb||!more)return;var gh=gearCard.querySelector('.section-header');if(gh)gh.textContent='Gear';if(!document.getElementById('gearReset')){var head=document.createElement('div');head.className='gear-heading';gh.parentNode.insertBefore(head,gh);head.appendChild(gh);var reset=document.createElement('button');reset.id='gearReset';reset.type='button';reset.textContent='Reset gear';head.appendChild(reset);var sub=document.createElement('div');sub.className='sub';sub.style.marginBottom='8px';sub.textContent='Leave this blank for a general recommendation. Add only the equipment details you want the app to account for.';head.insertAdjacentElement('afterend',sub);}var ev=document.getElementById('evCtrl');if(ev&&!document.getElementById('quickISOGroup')){var q=document.createElement('div');q.className='quick-meter-row';q.id='quickISOGroup';q.innerHTML='<label>Working ISO<input type="number" id="quickISO" value="400" min="1" step="1" inputmode="numeric"></label>';ev.parentNode.insertBefore(q,ev);}document.getElementById('quickISO')?.addEventListener('input',function(){var n=document.getElementById('isoNumeric');if(n)n.value=this.value;recalc();});if(!document.getElementById('recommendationScope')){var scope=document.createElement('div');scope.id='recommendationScope';scope.className='recommendation-scope';var output=document.getElementById('output');output.insertAdjacentElement('afterend',scope);var wd=document.createElement('div');wd.className='why-settings';wd.innerHTML='<a href="#whyDetails" id="whyToggle" aria-expanded="false">Why these settings?</a><div id="whyDetails" hidden></div>';scope.insertAdjacentElement('afterend',wd);}var stack=creative.querySelector('.section-header')?.nextElementSibling;if(stack){stack.className='intent-stack';stack.removeAttribute('style');[].slice.call(stack.children).forEach(function(x){x.className='intent-row';x.removeAttribute('style');});}var extra=document.getElementById('ciTripod2')?.closest('div');if(extra){extra.className='intent-extra';extra.removeAttribute('style');}var actions=document.createElement('div');actions.className='dashboard-actions';var gb=document.createElement('button');gb.type='button';gb.textContent='Gear';gb.id='gearToggle';actions.append(ct,gb);ct.textContent='Creative Intent';ct.style.marginBottom='0';wrap.insertBefore(light,wrap.firstElementChild);light.insertAdjacentElement('afterend',rec);rec.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',gearCard);gearCard.insertAdjacentElement('afterend',creative);creative.insertAdjacentElement('afterend',mb);mb.insertAdjacentElement('afterend',more);gearCard.hidden=true;creative.hidden=true;creative.style.display='';more.style.display='none';mb.textContent='More Tools';var mh=more.querySelector('.section-header');if(mh)mh.textContent='More Tools';mb.addEventListener('click',function(){mb.textContent=more.style.display==='none'?'More Tools':'Close More Tools';});function sync(){var m=currentCaptureMode(),fc=document.getElementById('filmCol'),ic=document.getElementById('isoCol'),is=document.getElementById('isoSelect'),num=document.getElementById('isoNumeric'),qg=document.getElementById('quickISOGroup');if(fc)fc.style.display=m==='film'?'':'none';if(ic)ic.style.display=m==='film'?'':'none';if(is)is.style.display=m==='film'?'':'none';if(num)num.style.display='none';if(qg)qg.style.display=m==='film'?'none':'flex';}sync();modeEl?.addEventListener('change',function(){sync();recalc();});document.getElementById('gearReset')?.addEventListener('click',function(){var keep=getSelectedISO()||400;modeEl.value='general';document.getElementById('filmSelect').value='';var c=document.getElementById('cameraSelect');if(c)c.value='';refreshCameras();refreshFilms();refreshLenses();var f=document.getElementById('focalInput');if(f){f.value='';f.readOnly=false;f.removeAttribute('min');f.removeAttribute('max');}var q=document.getElementById('quickISO');if(q)q.value=String(keep);var n=document.getElementById('isoNumeric');if(n)n.value=String(keep);sync();recalc();});refreshCameras();refreshFilms();refreshLenses();sync();recalc();});
 })();
 </script>
 <script id="v431GeneralExposureFix">
@@ -3085,16 +3081,14 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
     var qi=document.getElementById('quickISO');
     if(qi&&!qi.dataset.v431){qi.dataset.v431='1';qi.addEventListener('input',function(){
       var n=document.getElementById('isoNumeric');if(n)n.value=this.value;
-      var s=document.getElementById('isoSelect');if(s&&s.options.length){var v=parseInt(this.value,10)||400,best=s.options[0];Array.from(s.options).forEach(function(o){if(Math.abs((parseInt(o.value,10)||0)-v)<Math.abs((parseInt(best.value,10)||0)-v))best=o;});s.value=best.value;}
       recalc();
     });}
     getSelectedISO=function(){var q=document.getElementById('quickISO');if(q&&parseInt(q.value,10)>0)return parseInt(q.value,10);var m=currentCaptureMode();return m==='film'?(parseInt(document.getElementById('isoSelect')?.value,10)||400):(parseInt(document.getElementById('isoNumeric')?.value,10)||400);};
-    var fs=document.getElementById('filmSelect');if(fs&&!fs.dataset.v431){fs.dataset.v431='1';fs.addEventListener('change',function(){setTimeout(function(){var f=currentFilm(),q=document.getElementById('quickISO');if(f&&q){q.value=String(f.box_iso);var n=document.getElementById('isoNumeric');if(n)n.value=q.value;}recalc();},0);});}
     recalc();
   });
 })();
 </script>
-<script src="auto-iso-v443.js?v=501"></script>
+<script src="auto-iso-v443.js?v=539"></script>
 <script src="exposure-priority-v442.js?v=500"></script>
 <script src="more-tools-v445.js?v=500"></script>
 <script id="installHelpFeature">
@@ -3117,8 +3111,8 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 </script>
 <script src="vendor/exifr.js"></script>
 <script src="vendor/suncalc.js"></script>
-<script src="camera-meter-v448.js?v=533"></script>
+<script src="camera-meter-v448.js?v=539"></script>
 <script src="history.js?v=534"></script>
-<script src="field.js?v=537"></script>
+<script src="field.js?v=539"></script>
 </body>
 </html>

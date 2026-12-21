@@ -280,14 +280,19 @@ function pinMeter(){
 const watchDials=new IntersectionObserver(pinMeter,{rootMargin:'-54px 0px 0px 0px',threshold:[0,0.01]});
 watchDials.observe($('dials'));
 window.addEventListener('scroll',syncLightAccess,{passive:true});
-window.addEventListener('pageshow',pinMeter);
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted){
+    for(const panel of wrap.querySelectorAll('details[open]'))panel.open=false;
+    window.scrollTo(0,0);
+  }
+  pinMeter();
+});
 window.addEventListener('resize',pinMeter);
 topSlider.addEventListener('input',()=>{
   const next=+topSlider.value;
   if(exposureMeterSource==='incident')setIncidentEV(next);
   else{
-    window.__phoneMeterEV=null;
-    selectScene();
+    selectSceneReading();
     setEvControlValue(next,'api');
   }
 });
@@ -322,6 +327,7 @@ function render(limited){
   set('deviation',Math.abs(err)<.15?'On target':signed(err)+' EV '+(err>0?'over':'under'));
   $('stopNote').hidden=limited||Math.abs(err)<.15;
   set('zero','EV '+signed(thirds/3));
+  for(const id of ['cameraSelect','lensSelect','filmSelect'])if(val(id)!=='__custom__')$(id).dataset.current=val(id);
   set('gearLine',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join('  /  ')||'No gear selected');
   set('output',pairText(r));set('headerRecommendation',pairText(r));
   const reason='At EV '+effectiveEV().toFixed(1)+', '+(auto()?'Auto ISO chose ':'fixed ISO is ')+r.iso+'. '+(mode==='P'?'Program balances motion and depth.':mode==='A'?'Aperture stays fixed as light changes.':mode==='S'?'Shutter speed stays fixed as light changes.':'Both dials stay fixed. '+(auto()?'Choose fixed ISO for full manual exposure.':'Follow the meter to adjust exposure.'));
@@ -379,7 +385,10 @@ function chooseExposure(ev,iso,locks,available){
       const cost=depthWeight*depth**2+motionWeight*motion**2+20*shake**2;
       const candidate={N,t,error,cost};
       if(full){
-        const mark=Math.round(evFromExposure(N,t,100));
+        // A lens can open to a partial stop (e.g. f/1.7). Keep that
+        // option distinct from the regular full-stop aperture scale.
+        const av=2*Math.log2(N);
+        const mark=(Math.abs(av-Math.round(av))<.1?Math.round(av):av)-Math.round(Math.log2(t));
         if(!groups.has(mark)||cost<groups.get(mark).cost)groups.set(mark,candidate);
       }else options.push(candidate);
     }
@@ -393,7 +402,6 @@ function chooseExposure(ev,iso,locks,available){
     .reduce((a,b)=>b.cost<a.cost||(b.cost===a.cost&&b.error<a.error)?b:a);
   return {N:best.N,t:best.t,minEV,maxEV};
 }
-const base=recalc;
 let pairs=[];
 // Keep the visible controls in place if a reading changes content above them.
 // Measure only while the light strip is pinned, never when opening a panel.
@@ -411,9 +419,10 @@ window.recalc=function(){
   const anchor=readingAnchor();
   scales();
   $('evBias').value=-thirds/3;
-  window.fieldExposure=null;
-  base();
+  // Update ISO once. Running the legacy meter here would render a second
+  // recommendation and two complete alternative tables on every slider step.
   const locks=dialTargets(),iso=getSelectedISO(),ev=effectiveEV()-thirds/3;
+  refreshISOControls();
   const available=auto()&&!locks.t?times.filter(x=>x<=locks.maxTime):times;
   let {N,t,minEV,maxEV}=chooseExposure(ev,iso,locks,available);
   const baseline=evFromExposure(N,t,iso);
@@ -638,28 +647,29 @@ function renderIntent(r){
 function settings(){
  return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',
    intent:segments.map(k=>$(k).querySelector('.active')?.dataset.val),tripod:$('ciTripod2').checked,pan:$('ciPanning2').checked,
-   night:document.documentElement.classList.contains('redLight'),advanced:!$('fieldBook').hidden};
+   night:document.documentElement.classList.contains('redLight')};
 }
-function snapshot(){return {...window.fieldExposure,ev:effectiveEV(),source:exposureMeterSource,date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
+function snapshot(){return {...window.fieldExposure,thirds,ev:effectiveEV(),source:exposureMeterSource,date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
 function assign(k,v){if(v==null||v==='__custom__')return;const e=$(k);if(e.options&&![...e.options].some(o=>o.value===String(v)))return;e.value=v}
 function restore(s){
  restoring=true;mode='P';shift=thirds=0;
  assign('captureMode',s.captureMode);$('captureMode').dispatchEvent(new Event('change'));
  refreshCameras();assign('cameraSelect',s.cameraSelect);refreshLenses();assign('lensSelect',s.lensSelect);
- if(lens())updateFocalConstraint(lens(),true);
+ updateFocalConstraint(lens(),true);
  refreshFilms();assign('filmSelect',s.filmSelect);refreshISOForSelectedBrand();
  for(const k of keys.slice(3))assign(k,s[k]);
  if(s.manual===($('isoAutoBtn').getAttribute('aria-pressed')==='true'))$('isoAutoBtn').click();
  assign('quickISO',s.quickISO);
  segments.forEach((k,i)=>$(k).querySelector('[data-val="'+s.intent?.[i]+'"]')?.click());
  $('ciTripod2').checked=!!s.tripod;$('ciPanning2').checked=!!s.pan;updateCISummary();
- units(val('units')==='ft');night(!!s.night);view(!!s.advanced);showISO(false);
+ units(val('units')==='ft');night(!!s.night);showISO(false);
  lastGear='';restoring=false;recalc();
 }
 function recall(x){
  restore({...x.setup,manual:true,quickISO:x.iso});
- exposureMeterSource='scene';window.__phoneMeterEV=null;
+ selectSceneReading();
  if(x.source==='incident'||x.ev>16)setIncidentEV(x.ev);else setEvControlValue(x.ev,'api');updateMeterSourceUI();
+ thirds=x.thirds??0;
  $('ap').value=near(apertures,x.N);$('time').value=near(times,x.t);changeMode('M');
  window.scrollTo(0,0);
 }
@@ -685,7 +695,6 @@ on('gearReset',()=>{
 });
 $('captureMode').addEventListener('change',()=>{showISO(false);changeMode('P')});
 const journal=createExposureHistory({snapshot,recall,pairText,read,save,thumbnail});
-on('cameraMeterUse',()=>{if(!$('cameraMeterUse').disabled)journal.remember()});
 let stocks=allFilms();
 fill('stock',stocks.map((f,i)=>[i,f.name]));
 function stockDetails(){
@@ -710,12 +719,13 @@ function stockDetails(){
 $('stock').onchange=stockDetails;stockDetails();
 on('rollHistory',()=>{rollScreen.close();$('openHistory').click()});
 function prepareRoll(){
+ syncRolls();
  if(active())return;
  const current=currentFilm()?.name||stocks[val('stock')]?.name;
  stocks=allFilms();fill('stock',stocks.map((f,i)=>[i,f.name]));
  $('stock').value=Math.max(0,stocks.findIndex(f=>f.name===current));stockDetails();
 }
-const rolls=read('rolls',[]);
+let rolls=read('rolls',[]);
 const active=()=>rolls.find(r=>!r.finished);
 function archive(){
  const roll=rolls[val('rolls')];if(!roll)return;
@@ -727,28 +737,103 @@ function archive(){
    $('contactSheet').prepend(row);
  });
 }
-function book(){
+function book(selected){
  const roll=active();$('newRoll').hidden=!!roll;$('currentRoll').hidden=!roll;
  set('rollTitle',roll?'Frame '+(roll.shots.length+1)+' of '+roll.size:rolls.length?rolls.length+' archived':'Start a roll');
  set('logShot',roll?'Log frame '+(roll.shots.length+1):'Log frame');
  if(roll)set('framesLeft',roll.stock+' · '+(roll.size-roll.shots.length)+' frames left');
  $('archives').hidden=!rolls.length;
  fill('rolls',rolls.map((r,i)=>[i,'#'+(rolls.length-i)+' '+r.stock+' · '+r.shots.length+' frames']));
+ const index=rolls.findIndex(r=>r.started===selected);
+ if(index>=0)$('rolls').value=index;
  archive();
 }
+function syncRolls(){
+ const selected=rolls[val('rolls')]?.started;
+ const previous=active()?.started;
+ rolls=read('rolls',[]);
+ if(previous!==active()?.started){
+   $('shotNote').value=$('reference').value='';
+   set('rollMsg','');
+ }
+ book(selected);
+}
+window.addEventListener('storage',e=>{
+ if(e.key==='field.rolls'&&!rollScreen.open)syncRolls();
+ if(['field.rolls','field.history','field.frameEdits'].includes(e.key)&&!$('journal').open)journal.refresh();
+});
+// Always edit the latest roll under a shared lock, including after decoding a photo.
+// 'started' stays stable when newer rolls change the archive indexes.
+async function editRolls(change){
+ function write(){
+   const list=JSON.parse(localStorage.getItem('field.rolls')??'[]');
+   if(!Array.isArray(list)){
+     set('rollMsg','Rolls unavailable. Reopen Film rolls before saving.');
+     return false;
+   }
+   if(!change(list)){
+     set('rollMsg','This roll changed in another tab. Reopen Film rolls before saving.');
+     return false;
+   }
+   if(!save('rolls',list)){
+     set('rollMsg','Unable to save this change. Check device storage.');
+     return false;
+   }
+   rolls=list;
+   return true;
+ }
+ try{return navigator.locks?await navigator.locks.request('meter-pro-rolls',write):write()}
+ catch{set('rollMsg','Unable to update film rolls. Please try again.');return false}
+}
 $('rolls').onchange=archive;
-$('lab').oninput=()=>{rolls[val('rolls')].lab=val('lab');save('rolls',rolls)};
-on('startRoll',()=>{
+$('lab').oninput=()=>{
+ const id=rolls[val('rolls')].started,text=val('lab');
+ editRolls(list=>{
+   const target=list.find(r=>r.started===id);
+   if(!target||list.length!==rolls.length||target.lab!==rolls.find(r=>r.started===id)?.lab)return false;
+   target.lab=text;
+   return true;
+ });
+};
+on('startRoll',async()=>{
  const size=+val('capacity'),f=stocks[val('stock')];
  if(!Number.isInteger(size)||size<1||size>999)return set('rollMsg','Choose 1–999 frames.');
- const s=settings();
- restore({...s,captureMode:'film',filmSelect:f.brand,isoSelect:f.box_iso,advanced:true});
- if(currentFilm()?.name!==f.name)return set('rollMsg','Choose this stock under Gear first.');
- rolls.unshift({stock:f.name,size,started:new Date().toISOString(),shots:[]});
- if(!save('rolls',rolls)){rolls.shift();set('rollMsg','Storage full. Roll not saved.');return}
+ const stock=allFilms().find(item=>item.brand===f.brand&&item.box_iso===f.box_iso);
+ if(stock?.name!==f.name)return set('rollMsg','Check the film stock under Gear first.');
+ $('startRoll').disabled=true;
+ const saved=await editRolls(list=>{
+   if(list.some(r=>!r.finished))return false;
+   list.unshift({stock:f.name,size,started:new Date().toISOString(),shots:[]});
+   return true;
+ });
+ $('startRoll').disabled=false;
+ if(!saved)return;
+ // Loading a roll changes the film speed, not the photographer's dial locks.
+ if(currentCaptureMode()!=='film'){
+   const savedMode=mode,n=+val('ap'),t=+val('time');
+   $('captureMode').value='film';
+   $('captureMode').dispatchEvent(new Event('change'));
+   $('ap').value=near(apertures,n);
+   $('time').value=near(times,t);
+   mode=savedMode;
+ }
+ assign('filmSelect',f.brand);
+ refreshISOForSelectedBrand();
+ assign('isoSelect',f.box_iso);
+ recalc();
+ $('shotNote').value=$('reference').value='';
  set('rollMsg','');book();
 });
-on('endRoll',()=>{if(confirm('Finish this roll and keep it in the archive?')){active().finished=new Date().toISOString();save('rolls',rolls);book()}});
+on('endRoll',async()=>{
+ const id=active()?.started;
+ if(!id||!confirm('Finish this roll and keep it in the archive?'))return;
+ if(await editRolls(list=>{
+   const roll=list.find(r=>r.started===id&&!r.finished);
+   if(!roll)return false;
+   roll.finished=new Date().toISOString();
+   return true;
+ })){set('rollMsg','Roll archived.');book()}
+});
 async function thumbnail(file,size=320,quality=.65){
  if(!file)return;
  const img=new Image(),url=URL.createObjectURL(file);
@@ -766,10 +851,18 @@ async function log(){
  const x={...snapshot(),note:val('shotNote'),place:val('place')};
  $('logShot').disabled=$('endRoll').disabled=true;
  try{
-   x.photo=await thumbnail($('reference').files[0]);roll.shots.push(x);
-   if(roll.shots.length===roll.size)roll.finished=x.date;
-   if(!save('rolls',rolls)){roll.shots.pop();delete roll.finished;set('rollMsg','Storage full. Frame not saved.');return}
-   $('shotNote').value=$('reference').value='';set('rollMsg',(roll.finished?'Roll complete. ':'')+'Frame '+roll.shots.length+' saved to history.');
+   x.photo=await thumbnail($('reference').files[0]);
+   let frame,complete;
+   if(!await editRolls(list=>{
+     const target=list.find(r=>r.started===roll.started&&!r.finished);
+     if(!target||target.shots.length>=target.size)return false;
+     frame=target.shots.push(x);
+     complete=frame===target.size;
+     if(complete)target.finished=x.date;
+     return true;
+   }))return;
+   $('shotNote').value=$('reference').value='';
+   set('rollMsg',(complete?'Roll complete. ':'')+'Frame '+frame+' saved to history.');
    book();journal.refresh();
  }catch{alert('Could not read this image. Choose a JPEG or clear the photo.')}
  finally{$('logShot').disabled=$('endRoll').disabled=false}
@@ -833,15 +926,9 @@ for(const id of ['day','latitude','longitude'])$(id).oninput=sun;
 for(const id of ['crop','starLens'])$(id).oninput=stars;
 book();sun();
 const saved=read('settings',null);
-if(saved)restore(saved);else{view(false);units(val('units')==='ft');recalc()}
-// Keep the scene slider in sync when changing between a phone and incident meter.
-function selectScene(){
- exposureMeterSource='scene';
- $('incidentExactInput').value='';
- updateMeterSourceUI();
-}
-for(const type of ['pointerdown','keydown'])$('evCtrl').addEventListener(type,selectScene,true);
-for(const id of ['evInput','luxInput'])$(id).addEventListener('input',selectScene,true);
+// A saved kit or older installation may contain an obsolete 'advanced' flag.
+view(false);
+if(saved)restore(saved);else{units(val('units')==='ft');recalc()}
 let pending;
 function persist(){if(!restoring)save('settings',settings())}
 for(const type of ['change','click','input'])document.addEventListener(type,()=>{clearTimeout(pending);pending=setTimeout(persist,150)});

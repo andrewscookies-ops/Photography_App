@@ -238,7 +238,7 @@
     var ev=Math.log2(N*N/t)-Math.log2(iso/100)+bias;
     if(!Number.isFinite(ev)){msg('The exposure data was invalid. Try another reading.',true);return;}
 
-    var shutter=t>=1?t.toFixed(2)+' s':'1/'+Math.round(1/t)+' s';
+    var shutter=t>=.4?Number(t.toFixed(3))+' s':'1/'+Math.round(1/t)+' s';
     el('cameraMeterMeta').textContent='f/'+N.toFixed(1)+' · '+shutter+' · ISO '+Math.round(iso)+(bias?(' · '+(bias>0?'+':'')+bias.toFixed(1)+' EV'):'');
     ready(ev,origin);
   }
@@ -260,17 +260,9 @@
     if(!reading)return;
     if(reading.ev < -4 || reading.ev > 16)return;
     var ev=Math.round(reading.ev*10)/10;
-    if(typeof exposureMeterSource!=='undefined')exposureMeterSource='scene';
-    window.__phoneMeterApplying=true;
+    selectSceneReading();
     window.__phoneMeterEV=ev;
-    try{
-      if(typeof window.setEvControlValue==='function')window.setEvControlValue(ev,'api');
-      else{
-        var s=el('evSlider');if(s){s.value=ev.toFixed(1);s.dispatchEvent(new Event('input',{bubbles:true}));}
-      }
-      if(typeof updateMeterSourceUI==='function')updateMeterSourceUI();
-      if(typeof recalc==='function')recalc();
-    }finally{window.__phoneMeterApplying=false;}
+    window.setEvControlValue(ev,'api');
     close();
   }
   function bind(){
@@ -321,11 +313,6 @@
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&active())close();});
     document.addEventListener('visibilitychange',function(){if(document.hidden&&active())stop();});
     window.addEventListener('pagehide',stop);
-    var clearManual=function(){if(!window.__phoneMeterApplying){window.__phoneMeterEV=null;if(typeof updateMeterSourceUI==='function')updateMeterSourceUI();}};
-    el('evCtrl')?.addEventListener('pointerdown',clearManual);
-    el('evCtrl')?.addEventListener('keydown',clearManual);
-    el('evInput')?.addEventListener('input',clearManual);
-    el('luxInput')?.addEventListener('input',clearManual);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })();
