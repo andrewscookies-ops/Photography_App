@@ -158,7 +158,7 @@ window.fieldBracket=(r,span,step,param)=>{
   }
   set('brOut',frames.join('  /  ')+(!full&&step===.5?' · Rounded to available dial positions.':'')+(frames.length<2*Math.round(count/stride)+1?' · Limited by gear.':''));
 };
-function render(){
+function render(limited){
   const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
   $('ap').value=r.N;$('time').value=r.t;
   set('isoReading',r.iso);set('isoLabel',auto()?'ISO · AUTO':'ISO · FIXED');
@@ -167,12 +167,18 @@ function render(){
   $('apLabel').classList.toggle('lock','AM'.includes(mode));$('timeLabel').classList.toggle('lock','SM'.includes(mode));
   $('scale').style.setProperty('--pin',Math.min(100,Math.max(0,50+err*100/6))+'%');
   $('scale').setAttribute('aria-valuenow',Math.min(3,Math.max(-3,err)).toFixed(2));
-  set('deviation',Math.abs(err)<.15?'On target':signed(err)+' EV '+(err>0?'over':'under'));
+  set('deviation',Math.abs(err)<.15?'On target':limited?signed(err)+' EV '+(err>0?'over':'under'):'Between stops');
   set('zero','EV '+signed(thirds/3));
   set('gearLine',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join('  /  ')||'No gear selected');
   set('output',pairText(r));set('headerRecommendation',pairText(r));
   const reason='At EV '+effectiveEV().toFixed(1)+', '+(auto()?'Auto ISO chose ':'fixed ISO is ')+r.iso+'. '+(mode==='P'?'Program balances motion and depth.':mode==='A'?'Aperture stays fixed as light changes.':mode==='S'?'Shutter speed stays fixed as light changes.':'Both dials stay fixed. '+(auto()?'Choose fixed ISO for full manual exposure.':'Follow the meter to adjust exposure.'));
-  if(mode!=='P'||shift||+val('floorTime')||thirds)set('whyDetails',reason);
+  const displayReason=mode==='P'?(shift?'You shifted to an equivalent pair. ':
+    'Program compared the available aperture and shutter combinations at ISO '+r.iso+'. ')+
+    (getCI().panning?'Panning favors a longer shutter. ':getCI().tripod?'Tripod mode allows slower shutter speeds. ':
+     getCI().freeze<.5?'A slower shutter allows motion blur. ':'Faster shutter speeds help reduce blur. '):reason+' ';
+  const detail=Math.abs(err)<.15?'This pair is on target.':(limited?'The selected limits leave ':'The target falls between dial settings. This pair is ')+
+    Math.abs(err).toFixed(2)+' EV '+(err>0?'over.':'under.');
+  set('whyDetails',displayReason+detail);
   set('lesson',reason+' Opening the lens one stop doubles the light. Halving the exposure time offsets that change.');
   $('preview').style.filter='brightness('+Math.max(.1,Math.min(4,2**((err+thirds/3)/2)))+')';
   $('bokeh').setAttribute('stdDeviation',Math.min(8,10/r.N));
@@ -184,6 +190,56 @@ function render(){
   updateDOF();updateMotion();updateBracket();updateReciprocity();updatePushPull();
   filters();stars();
 }
+// Search the actual dials together. Full-stop markings such as f/11 and
+// 1/125 are rounded, so equivalent settings can differ by a fraction of a stop.
+function chooseExposure(ev,iso,locks,available){
+  const stops=locks.N?[locks.N]:apertures;
+  const speeds=locks.t?[locks.t]:available;
+  const ci=getCI(),mm=focal();
+  const minEV=evFromExposure(stops[0],speeds[0],iso);
+  const maxEV=evFromExposure(stops.at(-1),speeds.at(-1),iso);
+  const desiredN=[Math.min(16,stops.at(-1)),11,8,4,stops[0]][Math.round(ci.blur*4)];
+  const targetN=Math.min(stops.at(-1),Math.max(stops[0],desiredN));
+  const targetT=[1/15,1/30,1/125,1/500,1/1000][Math.round(ci.freeze*4)]
+    *Math.max(.25,Math.min(4,50/mm))*(ci.panning?3:1);
+  const handheld=!ci.tripod&&!ci.panning&&ci.freeze>=.5;
+  const steady=1/Math.max(60,2*mm);
+  // Choose one consistent representative per full stop before comparing
+  // distances. Otherwise tiny differences in marked values can swap the
+  // preferred pair several times within one interval on the light slider.
+  const c=camera();
+  const full=c?.shutter_step==='full'&&c?.aperture_step==='full';
+  const groups=new Map();
+  const options=[];
+  let closest=Infinity;
+  for(const N of stops){
+    const depth=2*Math.log2(N/targetN);
+    for(const t of speeds){
+      const error=Math.abs(ev-evFromExposure(N,t,iso));
+      if(!full&&error>closest+.1)continue;
+      closest=Math.min(closest,error);
+      const motion=Math.log2(t/targetT);
+      const shake=handheld?Math.max(0,Math.log2(t/steady)):0;
+      const depthWeight=1+6*Math.abs(ci.blur-.5);
+      const motionWeight=ci.panning||ci.freeze!==.5?4:ci.tripod?0:.6;
+      // Avoid slow handheld exposures, but never trade away a full stop to do so.
+      const cost=depthWeight*depth**2+motionWeight*motion**2+20*shake**2;
+      const candidate={N,t,error,cost};
+      if(full){
+        const mark=Math.round(evFromExposure(N,t,100));
+        if(!groups.has(mark)||cost<groups.get(mark).cost)groups.set(mark,candidate);
+      }else options.push(candidate);
+    }
+  }
+  if(full){
+    const best=[...groups.values()].reduce((a,b)=>b.error<a.error?b:a);
+    return {N:best.N,t:best.t,minEV,maxEV};
+  }
+  const tolerance=ev<minEV||ev>maxEV?0:.1;
+  const best=options.filter(o=>o.error<=closest+tolerance)
+    .reduce((a,b)=>b.cost<a.cost||(b.cost===a.cost&&b.error<a.error)?b:a);
+  return {N:best.N,t:best.t,minEV,maxEV};
+}
 const base=recalc;
 let pairs=[],prior=null,last=null;
 window.recalc=function(){
@@ -191,17 +247,9 @@ window.recalc=function(){
   $('evBias').value=-thirds/3;
   window.fieldExposure=null;
   base();
-  const match=valText().match(/ISO (\d+) • f\/([\d.]+) • (.+)/);
-  if(!match)return;
-  const locks=dialTargets(),iso=+match[1],ev=effectiveEV()-thirds/3;
-  let N=near(apertures,locks.N||+match[2]),t=near(times,locks.t||parseShutterText(match[3]));
+  const locks=dialTargets(),iso=getSelectedISO(),ev=effectiveEV()-thirds/3;
   const available=auto()&&!locks.t?times.filter(x=>x<=locks.maxTime):times;
-  const bestN=t=>near(apertures,Math.sqrt(2**ev*t*iso/100));
-  if(locks.t&&!locks.N)N=bestN(t);
-  if(!locks.t){
-    if(!locks.N&&t>locks.maxTime&&auto())N=bestN(available[0]);
-    t=near(available,requiredShutter(ev,iso,N));
-  }
+  let {N,t,minEV,maxEV}=chooseExposure(ev,iso,locks,available);
   const baseline=evFromExposure(N,t,iso);
   pairs=apertures.map(n=>({N:n,t:near(available,requiredShutter(baseline,iso,n)),iso}))
     .filter(p=>Math.abs(evFromExposure(p.N,p.t,iso)-baseline)<.25);
@@ -213,10 +261,16 @@ window.recalc=function(){
   const r=window.fieldExposure={iso,N,t};
   const delta=ev-evFromExposure(N,t,iso);
   const warnings=[];
-  if(Math.abs(delta)>.32)warnings.push(delta>0?'Too bright. Use a faster shutter, smaller aperture or ND filter.':'Too dark. Open the lens, increase exposure time or add light.');
-  if(!getCI().tripod&&!getCI().panning&&t>1/Math.max(30,focal())*1.1)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
+  const limited=ev<minEV-.15||ev>maxEV+.15;
+  if(limited){
+    const constraint=mode==='P'?'At the gear limits':mode==='A'?'Aperture locked':mode==='S'?'Shutter locked':'Both dials locked';
+    const action=delta>0?(mode==='P'?'Use an ND filter or less light.':'Use a faster shutter or smaller aperture.'):
+      (mode==='P'?'Add light or use a longer timed exposure.':'Open the lens or slow the shutter.');
+    warnings.push(constraint+' · '+Math.abs(delta).toFixed(1)+' stops '+(delta>0?'over. ':'under. ')+action);
+  }
+  const ci=getCI();
+  if(!ci.tripod&&!ci.panning&&t>1/Math.max(30,focal())*1.1)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
   if(mode==='M'&&auto())warnings.push('Auto ISO is active. Tap ISO for full manual control.');
-  if(mode==='P'&&!shift&&Math.abs(delta)<.32&&!warnings.length&&$('warning').textContent.includes('Creative intent note'))warnings.push($('warning').textContent);
   set('warning',warnings.join(' '));
   const rows=pairs.filter(p=>p.N!==N);
   for(const id of ['altTable','altTableFull']){
@@ -231,7 +285,7 @@ window.recalc=function(){
   $('toggleFull').parentElement.hidden=rows.length<=4;
   syncPanels();
   $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
-  render();
+  render(limited);
   if(!window.__evDragging&&!restoring){
     const now=snapshot();
     if(last&&pairText(last)!==pairText(now))prior=last;
@@ -239,7 +293,6 @@ window.recalc=function(){
     $('previous').disabled=!prior;
   }
 };
-function valText(){return $('output').textContent}
 function changeMode(m){mode=m;shift=0;recalc()}
 for(const b of $('modes').children)b.onclick=()=>changeMode(b.dataset.mode);
 $('ap').onchange=()=>changeMode('SM'.includes(mode)?'M':'A');
