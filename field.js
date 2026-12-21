@@ -169,12 +169,15 @@ window.fieldBracket=(r,span,step,param)=>{
 const topMeter=$('topMeter'),topSlider=$('topSlider');
 const mainTrack=$('evCtrl').querySelector('.ev-track'),pinnedTrack=$('topAdjust');
 let pinLine=0,watchTrack;
+const sceneLabel=$('evDescLabel'),topScene=$('topScene');
 function syncLightAccess(){
   const pin=!topMeter.hidden&&mainTrack.getBoundingClientRect().top<=pinLine;
   if(pinnedTrack.hidden===pin){
     pinnedTrack.hidden=!pin;
     $('evCtrl').style.visibility=pin?'hidden':'';
   }
+  const showScene=pin&&sceneLabel.getBoundingClientRect().bottom<=pinnedTrack.getBoundingClientRect().bottom;
+  if(topScene.hidden===showScene)topScene.hidden=!showScene;
 }
 function pinMeter(){
   const hide=$('dials').getBoundingClientRect().bottom>document.querySelector('header').getBoundingClientRect().bottom;
@@ -188,6 +191,7 @@ function pinMeter(){
     topMeter.style.setProperty('--track-inset',(track.left-bar.left-6)+'px');
     watchTrack=new IntersectionObserver(syncLightAccess,{rootMargin:'-'+Math.floor(pinLine)+'px 0px 0px 0px',threshold:[0,1]});
     watchTrack.observe(mainTrack);
+    watchTrack.observe(sceneLabel);
   }
   syncLightAccess();
 }
@@ -210,6 +214,7 @@ function refreshTopMeter(r){
   const value=effectiveEV();
   set('topSettings','ISO '+r.iso+' · f/'+r.N+' · '+fmtSh(r.t));
   set('topValue','EV '+value.toFixed(1));
+  set('topScene',EV_DESC[String(Math.round(value))]||(incident?'Incident light':'Scene light'));
   set('topSource',incident?'Incident EV':'Scene EV');
   topSlider.max=incident?20:16;
   topSlider.value=value.toFixed(1);
