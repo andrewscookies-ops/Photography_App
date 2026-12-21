@@ -11,7 +11,19 @@
 body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
 body header{background:var(--ink);color:var(--dial);border-bottom:3px solid #141510;min-height:54px;padding:7px max(14px,calc(50% - 320px));gap:6px}
 header h1{font:700 19px Arial,Helvetica,sans-serif;letter-spacing:-.45px;white-space:nowrap}
-header h1:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pointer);margin:0 9px 2px 0}
+#titleButton:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pointer);margin:0 9px 2px 0}
+#titleNav{position:relative}
+#titleButton{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;min-height:44px;margin:-3px 0;border:0;padding:0 6px 0 0;font:inherit;letter-spacing:inherit;color:inherit;background:transparent;box-shadow:none}
+#titleButton:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 0 4px 10px}
+#titleButton[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:-4px}
+#titleMenu{position:absolute;z-index:5;top:calc(100% + 7px);left:0;width:min(228px,90vw);padding:4px;background:var(--card);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 5px 14px #0003}
+#titleMenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 12px;text-align:left;background:transparent;border:0;box-shadow:none;font-size:15px}
+#titleMenu button:hover,#titleMenu button:focus-visible{background:var(--rowHover)}
+#titleMenu svg{width:20px;height:20px;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#historyCount{display:block;margin-top:4px;color:var(--muted);font:12px var(--mono)}
+#titleMenu #helpBtn{border-top:1px solid var(--border);border-radius:0}
+#tips p{line-height:1.5;margin:6px 0 10px}
+#tips h3:first-child{padding-top:0}
 body header .icon-btn{box-shadow:none;background:transparent;color:var(--dial);border:1px solid #ffffff38;width:38px!important;min-height:36px;padding:5px}
 #settingsMenu{color:var(--text);max-width:90vw}
 #headerRecommendation{display:none!important}
@@ -205,7 +217,7 @@ header #openShare{display:grid;place-items:center}
 #nativeShare{background:var(--ink);color:var(--dial)}
 #shareStatus{margin-top:12px}
 @media(max-width:390px){body header{padding-inline:9px}body header>div:last-child{gap:4px!important}header h1{font-size:17px}}
-@media(max-width:340px){header h1{font-size:16px}header h1:before{display:none}body header .icon-btn{width:32px!important}}
+@media(max-width:340px){header h1{font-size:16px}#titleButton:before{display:none}body header .icon-btn{width:32px!important}}
 #meterOffset{line-height:16px;min-height:31px}
 #stopNote{display:block;color:var(--dial);opacity:.8;font:italic 12px/15px Arial,sans-serif}
 
@@ -308,14 +320,11 @@ body:has(#topAdjust:not([hidden])) .wrap :is(input,select,button,summary,details
 #fieldBook{padding:0 12px}
 #previewPanel summary{font-size:15px;font-weight:600}
 #previewPanel[open]{margin-bottom:14px}
-.bookLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bookLinks button,#openPlanner{display:grid;text-align:left;justify-items:start;align-content:center;position:relative;border-radius:5px}
-.bookLinks button{gap:5px;min-height:66px;background:var(--ink);color:var(--dial);border-color:var(--ink);padding:9px 8px 9px 12px}
-.bookLinks small{color:#edc484;font:12px var(--mono)}
-.bookLinks button:after{content:'›';position:absolute;right:9px;bottom:7px;font:20px var(--mono);color:#edc484}
-#openPlanner{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding-inline:12px;margin:0}
-#openPlanner span{font:20px var(--mono)}
-@media(max-width:360px){.bookLinks button{font-size:13px;padding-inline:8px}.bookLinks small{font-size:11px}}
+#openRolls{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border-radius:5px;background:var(--ink);color:var(--dial);border-color:var(--ink);padding:8px 12px}
+#rollTitle{margin-left:auto;color:#edc484;font:12px var(--mono)}
+#openRolls:after{content:'›';font:20px var(--mono);color:#edc484}
+#advancedDrawer #openPlanner{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;padding:12px 6px;box-shadow:none;font-size:15px}
+#advancedDrawer #openPlanner:hover{background:var(--rowHover)}
 #advancedDrawer h3,.toolScreen h3{font:600 11px var(--mono);letter-spacing:1.3px;color:var(--muted);text-transform:uppercase;margin:0;padding:18px 0 8px}
 #advancedDrawer.more-tools-v445 summary{font-size:15px;font-weight:600}
 #advancedDrawer .fieldGroup{font-size:14px}

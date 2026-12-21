@@ -415,11 +415,23 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=534">
+<link rel="stylesheet" href="field.css?v=535">
 </head>
 <body>
 <header>
-  <h1>Meter Pro</h1>
+  <div id="titleNav">
+    <h1><button id="titleButton" aria-expanded="false" aria-controls="titleMenu">Meter Pro</button></h1>
+    <nav id="titleMenu" aria-label="Meter Pro" hidden>
+      <button id="openHistory" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7M12 7v6l3 2"/></svg>
+        <span>Exposure history<small id="historyCount"></small></span>
+      </button>
+      <button id="helpBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2M12 17h.01"/></svg>
+        Tips
+      </button>
+    </nav>
+  </div>
   <div id="topMeter" hidden>
     <div class="topRow">
       <span id="topSettings"><span id="topISO"></span>· <span id="topAperture"></span>· <span id="topTime"></span></span>
@@ -439,7 +451,6 @@
       </svg>
     </button>
     <button id="night" aria-label="Night mode" title="Night mode" class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg></button>
-    <button id="helpBtn" class="icon-btn" title="Quick Start & Help" aria-label="Quick Start and Help" style="font-size:18px;width:auto;">?</button>
     <button id="settingsBtn" aria-label="Settings" class="icon-btn" title="Settings">⋮</button>
     <div id="settingsMenu" class="settings-menu">
         <button type="button" id="refreshPage">Refresh page</button>
@@ -463,28 +474,19 @@
   <div id="shareStatus" role="status"></div>
 </dialog>
 
-<div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-  <div class="modal-content">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
-      <div id="helpTitle" style="font-weight:600">Quick Start & Help</div>
-      <button id="helpClose" class="icon-btn" style="width:auto" aria-label="Close Help">✕</button>
-    </div>
-    <div style="font-size:15px;line-height:1.6">
-      <b>1. Match the light:</b> Tap the camera icon beside the slider to meter with your phone, or drag the slider until the description matches what you see. A general recommendation appears immediately.<br>
-      <b>2. Get your settings:</b> Use the recommended ISO, aperture, and shutter, or open Alternatives.<br>
-      <b>3. Refine if you want:</b> Open <b>Gear</b> and/or <b>Creative Intent</b> in any order. Neither is required.<br>
-      <b>4. Advanced:</b> Open the specialized tools only when you need them.<br>
-      <hr>
-      <b>Tips:</b>
-      <ul style="margin-top:0">
-        <li>The real-world light description is the easiest way to set scene brightness; EV is shown alongside it so you learn the relationship naturally.</li>
-        <li>Tap <b>Calibrate</b> if you want the slider to match a reflected reading from your camera.</li>
-        <li>All controls work on desktop and mobile. Use keyboard for fast navigation.</li>
-      </ul>
-      <div style="font-size:13px;color:#888;margin-top:8px">Tap the aperture or shutter display to lock it. P selects both automatically, A locks aperture, S locks shutter and M locks both. Choose a fixed ISO for full manual control. Swipe the display in P for equivalent pairs. Advanced opens the roll log, exposure history, timer and sun planner. Settings and logs stay on this device. Export rolls before clearing browser data.</div>
-    </div>
-  </div>
-</div>
+<section id="tips" hidden>
+  <h3>Match the light</h3>
+  <p>Drag the slider until the scene description fits what you see, or tap the camera icon to use your phone. Tap <b>Calibrate</b> to match a reflected reading from your camera.</p>
+  <h3>Choose your settings</h3>
+  <p>Start with the recommended ISO, aperture and shutter speed. Open <b>Alternatives</b> to compare other combinations. Choose your camera and lens in <b>Gear</b> to see settings they support.</p>
+  <h3>Control the look</h3>
+  <p>Use <b>Creative Intent</b> to adjust background blur and motion. Open <b>Advanced → Exposure preview</b> to see how the settings affect the illustration.</p>
+  <p>In <b>P</b>, swipe the readout to browse equivalent pairs. Use <b>A</b> to hold aperture, <b>S</b> to hold shutter speed or <b>M</b> to set both. Pick a fixed ISO for full manual control.</p>
+  <h3>Keep a record</h3>
+  <p>Tap <b>Meter Pro → Exposure history</b> to save a reading or add a photo. Frames logged in <b>Advanced → Film rolls</b> appear there automatically. Export your history and rolls before clearing browser data.</p>
+  <h3>Plan a shoot</h3>
+  <p>Find <b>Sun &amp; stars</b> under <b>Advanced → Shooting</b>. Change distance units in <b>⋮ → Preferences</b>.</p>
+</section>
 
 <!-- Optional Phone Camera Meter -->
 <div id="cameraMeterModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cameraMeterTitle" style="display:none">
@@ -561,7 +563,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.34 — December 2026<br><br>
+      Version 5.0.35 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew Harris<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -886,20 +888,6 @@ document.getElementById('aboutModal')?.addEventListener('click',function(e){
     });
   }catch(e){ /* ignore */ }
 })();
-// Hide helpBtn when help modal is open, restore when closed
-document.getElementById('helpBtn')?.addEventListener('click',function(){ this.style.display='none'; openModal('helpModal'); });
-document.getElementById('helpClose')?.addEventListener('click',function(){ document.getElementById('helpBtn').style.display=''; closeModal('helpModal'); });
-// Also hide helpBtn if modal is closed by clicking outside or Escape
-document.getElementById('helpModal')?.addEventListener('click',function(e){
-  if(e.target===this){ document.getElementById('helpBtn').style.display=''; closeModal('helpModal'); }
-});
-document.addEventListener('keydown',function(e){
-  var modal=document.getElementById('helpModal');
-  if(modal && modal.style.display==='flex' && (e.key==='Escape'||e.key==='Esc')){
-    document.getElementById('helpBtn').style.display='';
-    closeModal('helpModal');
-  }
-});
 (function(){
   function hiddenNumber(id,val){
     if(document.getElementById(id)) return;
@@ -3141,6 +3129,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=533"></script>
 <script src="history.js?v=534"></script>
-<script src="field.js?v=534"></script>
+<script src="field.js?v=535"></script>
 </body>
 </html>

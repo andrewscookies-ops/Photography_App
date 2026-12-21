@@ -97,11 +97,8 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
 <p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
 </details>
-<div class="bookLinks">
-<button id="openHistory" aria-haspopup="dialog"><span>Exposure history</span><small id="historyCount"></small></button>
 <button id="openRolls" aria-haspopup="dialog"><span>Film rolls</span><small id="rollTitle"></small></button>
-</div>
-<button id="openPlanner" aria-haspopup="dialog">Sun &amp; stars <span aria-hidden="true">›</span></button>
+<button id="openPlanner" aria-haspopup="dialog"><span class="adv-chevron" aria-hidden="true">›</span>Sun &amp; stars</button>
 
 <section id="rollPanel">
 <div class="rollMeter"><small>Current exposure</small><b id="rollExposure"></b><span id="rollGear"></span></div>
@@ -154,6 +151,30 @@ function toolScreen(id,title,trigger,prepare){
  });
  return dialog;
 }
+const titleButton=$('titleButton'),titleMenu=$('titleMenu');
+function toggleTitle(open){
+ titleMenu.hidden=!open;
+ titleButton.setAttribute('aria-expanded',String(open));
+ if(open)$('settingsMenu').style.display='none';
+}
+on('titleButton',()=>toggleTitle(titleMenu.hidden));
+function outsideTitle(e){
+ if(!titleMenu.hidden&&!$('titleNav').contains(e.target))toggleTitle(false);
+}
+document.addEventListener('pointerdown',outsideTitle);
+document.addEventListener('focusin',outsideTitle);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!titleMenu.hidden){
+   toggleTitle(false);titleButton.focus({preventScroll:true});
+ }
+});
+titleMenu.addEventListener('click',e=>{
+ if(!titleMenu.hidden&&e.target.closest('button')){
+   toggleTitle(false);titleButton.focus({preventScroll:true});
+ }
+},true);
+toolScreen('tips','Tips','helpBtn');
+$('tips').hidden=false;
 const rollScreen=toolScreen('rollPanel','Film rolls','openRolls',prepareRoll);
 toolScreen('sunPlanner','Sun & stars','openPlanner',()=>{sun();stars()});
 const prefs=toolScreen('preferences','Preferences','preferencesBtn');
@@ -165,7 +186,7 @@ function toolGroup(label,...ids){
  heading.textContent=label;drawer.append(heading);
  for(const id of ids)drawer.append($(id));
 }
-toolGroup('Shooting','mtIncident','mtDof','mtMotion','mtBracket');
+toolGroup('Shooting','mtIncident','mtDof','mtMotion','mtBracket','openPlanner');
 toolGroup('Long exposure','filterPanel','mtReciprocity');
 toolGroup('Film','mtPushPull');
 {
