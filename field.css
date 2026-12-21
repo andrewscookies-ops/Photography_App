@@ -16,12 +16,12 @@ header h1{font:700 19px Arial,Helvetica,sans-serif;letter-spacing:-.45px;white-s
 #titleButton{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;min-height:44px;margin:-3px 0;border:0;padding:0 6px 0 0;font:inherit;letter-spacing:inherit;color:inherit;background:transparent;box-shadow:none}
 #titleButton:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 0 4px 10px}
 #titleButton[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:-4px}
-#titleMenu{position:absolute;z-index:5;top:calc(100% + 7px);left:0;width:min(228px,90vw);padding:4px;background:var(--card);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 5px 14px #0003}
+#titleMenu{position:absolute;z-index:5;top:calc(100% + 7px);left:0;width:min(228px,90vw);max-height:calc(100dvh - 66px);overflow:auto;padding:4px;background:var(--card);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 5px 14px #0003}
 #titleMenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 12px;text-align:left;background:transparent;border:0;box-shadow:none;font-size:15px}
 #titleMenu button:hover,#titleMenu button:focus-visible{background:var(--rowHover)}
 #titleMenu svg{width:20px;height:20px;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
-#historyCount{display:block;margin-top:4px;color:var(--muted);font:12px var(--mono)}
-#titleMenu #helpBtn{border-top:1px solid var(--border);border-radius:0}
+#historyCount,#rollTitle{display:block;margin-top:4px;color:var(--muted);font:12px var(--mono)}
+#titleMenu button+button{border-top:1px solid var(--border);border-radius:0}
 #tips p{line-height:1.5;margin:6px 0 10px}
 #tips h3:first-child{padding-top:0}
 body header .icon-btn{box-shadow:none;background:transparent;color:var(--dial);border:1px solid #ffffff38;width:38px!important;min-height:36px;padding:5px}
@@ -320,9 +320,6 @@ body:has(#topAdjust:not([hidden])) .wrap :is(input,select,button,summary,details
 #fieldBook{padding:0 12px}
 #previewPanel summary{font-size:15px;font-weight:600}
 #previewPanel[open]{margin-bottom:14px}
-#openRolls{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border-radius:5px;background:var(--ink);color:var(--dial);border-color:var(--ink);padding:8px 12px}
-#rollTitle{margin-left:auto;color:#edc484;font:12px var(--mono)}
-#openRolls:after{content:'›';font:20px var(--mono);color:#edc484}
 #advancedDrawer #openPlanner{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;padding:12px 6px;box-shadow:none;font-size:15px}
 #advancedDrawer #openPlanner:hover{background:var(--rowHover)}
 #advancedDrawer h3,.toolScreen h3{font:600 11px var(--mono);letter-spacing:1.3px;color:var(--muted);text-transform:uppercase;margin:0;padding:18px 0 8px}

@@ -97,7 +97,6 @@ $('advancedToggle').insertAdjacentHTML('beforebegin',`
 <circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
 <p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
 </details>
-<button id="openRolls" aria-haspopup="dialog"><span>Film rolls</span><small id="rollTitle"></small></button>
 <button id="openPlanner" aria-haspopup="dialog"><span class="adv-chevron" aria-hidden="true">›</span>Sun &amp; stars</button>
 
 <section id="rollPanel">

@@ -415,7 +415,7 @@
     .ambient-buttons{justify-content:flex-start}
   }
 </style>
-<link rel="stylesheet" href="field.css?v=535">
+<link rel="stylesheet" href="field.css?v=536">
 </head>
 <body>
 <header>
@@ -425,6 +425,10 @@
       <button id="openHistory" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7M12 7v6l3 2"/></svg>
         <span>Exposure history<small id="historyCount"></small></span>
+      </button>
+      <button id="openRolls" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="16" rx="2"/><path d="M7 5V3h5v2M3 9h13M3 17h13M16 10h5v10h-5M19 13v.5M19 16.5v.5"/></svg>
+        <span>Film rolls<small id="rollTitle"></small></span>
       </button>
       <button id="helpBtn" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2M12 17h.01"/></svg>
@@ -483,7 +487,7 @@
   <p>Use <b>Creative Intent</b> to adjust background blur and motion. Open <b>Advanced → Exposure preview</b> to see how the settings affect the illustration.</p>
   <p>In <b>P</b>, swipe the readout to browse equivalent pairs. Use <b>A</b> to hold aperture, <b>S</b> to hold shutter speed or <b>M</b> to set both. Pick a fixed ISO for full manual control.</p>
   <h3>Keep a record</h3>
-  <p>Tap <b>Meter Pro → Exposure history</b> to save a reading or add a photo. Frames logged in <b>Advanced → Film rolls</b> appear there automatically. Export your history and rolls before clearing browser data.</p>
+  <p>Tap <b>Meter Pro → Exposure history</b> to save a reading or add a photo. Frames logged in <b>Meter Pro → Film rolls</b> appear there automatically. Export your history and rolls before clearing browser data.</p>
   <h3>Plan a shoot</h3>
   <p>Find <b>Sun &amp; stars</b> under <b>Advanced → Shooting</b>. Change distance units in <b>⋮ → Preferences</b>.</p>
 </section>
@@ -563,7 +567,7 @@
     </div>
     <div style="font-size:15px;line-height:1.6">
       <b>Meter Pro</b><br>
-      Version 5.0.35 — December 2026<br><br>
+      Version 5.0.36 — December 2026<br><br>
       This tool helps photographers quickly determine optimal camera settings for any scene, balancing light, creative intent, and film/camera gear. All calculations run locally in your browser. No data is sent or stored externally.<br><br>
       <b>Author:</b> Andrew Harris<br>
       <b>Contact:</b> <a href="mailto:ajlh.photography@gmail.com">ajlh.photography@gmail.com</a><br>
@@ -3129,6 +3133,6 @@ document.addEventListener('DOMContentLoaded',function(){try{initApp()}catch(e){a
 <script src="vendor/suncalc.js"></script>
 <script src="camera-meter-v448.js?v=533"></script>
 <script src="history.js?v=534"></script>
-<script src="field.js?v=535"></script>
+<script src="field.js?v=536"></script>
 </body>
 </html>
