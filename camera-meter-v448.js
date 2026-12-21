@@ -17,7 +17,7 @@
   }
   function close(){if(el('cameraMeterModal'))el('cameraMeterModal').style.display='none';stop();}
   async function open(){
-    el('cameraMeterModal').style.display='flex';clear();msg('Requesting camera access…');
+    el('cameraMeterModal').style.display='flex';samples=[];clear();summarize();msg('Requesting camera access…');
     await start();
   }
   async function start(){
@@ -30,10 +30,11 @@
       var track=stream.getVideoTracks()[0];
       var video=el('cameraMeterVideo');video.srcObject=stream;video.muted=true;video.setAttribute('playsinline','');
       await video.play();
+      if(!active()||token!==current||reading)return;
       if(typeof ImageCapture==='function'){try{capture=new ImageCapture(track);}catch(_){}}
       msg(capture?.takePhoto?'Aim at the scene, let the exposure settle, then tap Measure live.':'Preview is available, but this browser cannot read exposure from the live camera. Tap Take meter photo instead.');
     }catch(e){
-      if(!active())return;
+      if(!active()||token!==current||reading)return;
       if(e?.name==='NotAllowedError')msg('Camera access was denied. Enable camera permission, or use Take meter photo.',true);
       else msg('Camera preview is unavailable. You can still try Take meter photo.',true);
     }
@@ -103,9 +104,37 @@
   }
   async function readPhoto(blob){
     if(!blob||blob.size<12)throw new Error('No photo was captured.');
-    var head=await blob.slice(0,16).arrayBuffer(),v=new DataView(head);
-    if(v.getUint16(0,false)!==0xFFD8)throw new Error('This photo format does not expose readable JPEG EXIF data here. Try a JPEG camera photo.');
-    return parseJpeg(await blob.arrayBuffer());
+    const head=new DataView(await blob.slice(0,16).arrayBuffer());
+    if(head.getUint16(0,false)===0xFFD8){
+      const jpeg=parseJpeg(await blob.slice(0,2*1024*1024).arrayBuffer());
+      if(jpeg?.N && jpeg.t && jpeg.iso)return jpeg;
+    }
+    try{
+      const data=await exifr.parse(blob,{translateValues:false,reviveValues:false,gps:false,
+        pick:['ExposureTime','FNumber','ISO','Flash','ExposureCompensation','ExposureBiasValue']});
+      if(data)return {t:data.ExposureTime,N:data.FNumber,iso:data.ISO,flash:data.Flash,
+        exposureBias:data.ExposureCompensation??data.ExposureBiasValue};
+    }catch(_){}
+    throw Error('No readable exposure data. Try an original JPEG or enter the settings printed in the photo details.');
+  }
+  let samples=[];
+  function offset(){return Math.min(4,Math.max(-4,Number(el('phoneOffset').value)||0));}
+  function summarize(){
+    const values=samples.map(x=>x+offset());
+    const low=Math.min(...values),high=Math.max(...values);
+    el('sampleInfo').textContent=values.length?
+      values.length+' readings · Shadows '+low.toFixed(1)+' · Highlights '+high.toFixed(1)+' · Range '+(high-low).toFixed(1)+' stops':
+      'Aim separately at shadow and highlight areas to compare them.';
+    el('useMean').disabled=!values.length;
+  }
+  function ready(raw,origin){
+    const ev=raw+offset();
+    reading={raw,ev,origin};
+    el('cameraMeterValue').textContent='EV '+ev.toFixed(1);
+    const valid=ev>=-4&&ev<=16;
+    el('cameraMeterUse').disabled=!valid;
+    msg(valid?'Reading held. Use this value or meter another area.':'Outside the meter range (−4 to 16 EV). This value cannot be applied.',!valid);
+    summarize();
   }
   function show(meta,origin){
     var N=Number(meta?.N),t=Number(meta?.t),iso=Number(meta?.iso);
@@ -119,34 +148,33 @@
     var bias=Number.isFinite(meta.exposureBias)?meta.exposureBias:0;
     var ev=Math.log2(N*N/t)-Math.log2(iso/100)+bias;
     if(!Number.isFinite(ev)){msg('The exposure data was invalid. Try another reading.',true);return;}
-    reading={ev:ev,origin:origin};
+    samples.push(ev);
     el('cameraMeterValue').textContent='EV '+ev.toFixed(1);
     var shutter=t>=1?t.toFixed(2)+' s':'1/'+Math.round(1/t)+' s';
     el('cameraMeterMeta').textContent=origin+': f/'+N.toFixed(1)+' • '+shutter+' • ISO '+Math.round(iso)+(bias?(' • compensation '+(bias>0?'+':'')+bias.toFixed(1)):'')+' • EV100';
-    el('cameraMeterUse').disabled=false;
-    msg('Reading ready. Tap Use reading to update the slider and recommended settings.');
+    ready(ev,origin);
   }
   async function measure(){
     if(measuring)return;
     if(!capture?.takePhoto){msg('Live exposure metadata is not supported in this browser. Try Take meter photo instead.',true);return;}
-    busy(true);clear();msg('Measuring phone camera exposure…');
+    const request=token;busy(true);clear();msg('Measuring phone camera exposure…');
     try{
       var photo=await capture.takePhoto();
       var meta=await readPhoto(photo);
-      if(!active())return;
+      if(!active()||request!==token)return;
       show(meta,'Live camera');
     }catch(e){
-      if(active())msg('Could not extract exposure settings from the live camera. Try Take meter photo instead.',true);
-    }finally{busy(false);}
+      if(active()&&request===token)msg('Could not extract exposure settings from the live camera. Try Take meter photo instead.',true);
+    }finally{if(request===token)busy(false);}
   }
   async function fileChanged(){
-    var input=el('cameraMeterFile'), file=input?.files?.[0];
+    var input=this, file=input?.files?.[0];
     if(!file)return;
-    clear();msg('Reading exposure data from the photo…');
+    stop();const request=token;clear();msg('Reading exposure data from the photo…');
     try{
       var meta=await readPhoto(file);
-      if(active())show(meta,'Camera photo');
-    }catch(e){if(active())msg(e.message||'Unable to read this photo’s exposure data.',true);}
+      if(active()&&request===token)show(meta,'Camera photo');
+    }catch(e){if(active()&&request===token)msg(e.message||'Unable to read this photo’s exposure data.',true);}
     finally{input.value='';}
   }
   function takePhoto(){
@@ -155,7 +183,8 @@
   }
   function apply(){
     if(!reading)return;
-    var ev=Math.max(-4,Math.min(16,reading.ev));
+    if(reading.ev < -4 || reading.ev > 16)return;
+    var ev=Math.round(reading.ev*10)/10;
     if(typeof exposureMeterSource!=='undefined')exposureMeterSource='scene';
     window.__phoneMeterApplying=true;
     window.__phoneMeterEV=ev;
@@ -170,6 +199,39 @@
     close();
   }
   function bind(){
+    el('cameraMeterFile').insertAdjacentHTML('afterend',`
+      <div class="fieldGroup">
+        <div class="pair"><button id="retryCamera">Restart preview</button><button id="pickPhoto">Open photo</button></div>
+        <input hidden type="file" id="phonePhoto" accept="image/*,.heic,.heif">
+        <p id="sampleInfo" class="sub"></p>
+        <div class="pair"><button id="useMean">Average EV</button><button id="clearSamples">Clear readings</button></div>
+        <details><summary>Calibration &amp; manual entry</summary>
+        <label>Phone correction in stops<input id="phoneOffset" type="number" min="-4" max="4" step=".1" value="0"></label>
+        <p class="sub">If the phone reads 12 and your meter reads 12.5, enter +0.5. The correction applies to all phone readings.</p>
+        <div class="trio"><label>ISO<input id="phoneIso" type="number" min="1"></label><label>f-stop<input id="phoneN" type="number" step="any" min=".1"></label><label>Shutter<input id="phoneT" placeholder="1/125"></label></div>
+        <button id="manualPhone">Read from photo settings</button></details>
+      </div>`);
+    try{el('phoneOffset').value=localStorage.phoneCorrection||0;}catch(_){}
+    el('phoneOffset').onchange=()=>{
+      el('phoneOffset').value=offset();
+      try{localStorage.phoneCorrection=offset();}catch(_){}
+      if(reading)ready(reading.raw,reading.origin);
+      summarize();
+    };
+    el('retryCamera').onclick=()=>{clear();start();};
+    el('phonePhoto').onchange=fileChanged;
+    el('pickPhoto').onclick=()=>{stop();el('phonePhoto').click();};
+    el('manualPhone').onclick=()=>{
+      clear();
+      show({N:+el('phoneN').value,iso:+el('phoneIso').value,t:parseShutterText(el('phoneT').value)},'Manual');
+    };
+    el('useMean').onclick=()=>{
+      if(!samples.length)return;
+      el('cameraMeterMeta').textContent='Mean of '+samples.length+' EV readings';
+      ready(samples.reduce((sum,x)=>sum+x,0)/samples.length,'Mean');
+    };
+    el('clearSamples').onclick=()=>{samples=[];clear();summarize();msg('Ready for a new reading.');};
+
     el('cameraMeterOpen')?.addEventListener('click',open);
     el('cameraMeterClose')?.addEventListener('click',close);
     el('cameraMeterMeasure')?.addEventListener('click',measure);

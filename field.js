@@ -1,0 +1,459 @@
+/* Photography App • field controls */
+document.addEventListener('DOMContentLoaded',()=>{
+'use strict';
+const $=id=>document.getElementById(id), val=id=>$(id).value;
+const set=(id,s)=>{$(id).textContent=s}, add=(id,s)=>$(id).insertAdjacentHTML('beforeend',s);
+const on=(id,fn)=>$(id).addEventListener('click',fn);
+const fill=(id,rows)=>$(id).replaceChildren(...rows.map(([v,name])=>new Option(name,v)));
+const signed=x=>(x>0?'+':'')+Number(x.toFixed(2));
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('field.'+key))??fallback}catch{return fallback}};
+function save(key,data){
+  try{localStorage.setItem('field.'+key,JSON.stringify(data));return true}
+  catch{set('storageError','Storage unavailable or full. Export your rolls before clearing data.');return false}
+}
+const wrap=document.querySelector('.wrap');
+wrap.insertAdjacentHTML('afterbegin',`
+<div id="storageError" role="alert"></div>
+<nav class="fieldNav"><button id="quick">Quick</button><button id="expert">Advanced</button><button id="night">Night</button></nav>
+<section id="instrument" aria-label="Exposure controls">
+  <div class="rail"><div id="modes" aria-label="Exposure mode">
+  <button title="Program" aria-label="Program" data-mode="P">P</button><button title="Aperture priority" aria-label="Aperture priority" data-mode="A">A</button><button title="Shutter priority" aria-label="Shutter priority" data-mode="S">S</button><button title="Manual" aria-label="Manual" data-mode="M">M</button>
+  </div><span id="modeName"></span></div>
+  <div id="dials" class="trio">
+    <button id="sensitivity"><small id="isoLabel">ISO</small><b id="isoReading"></b></button>
+    <label><small id="apLabel">Aperture</small><select id="ap" aria-label="Aperture"></select></label>
+    <label><small id="timeLabel">Shutter</small><select id="time" aria-label="Shutter speed"></select></label>
+  </div>
+  <div id="scale" role="meter" aria-label="Exposure relative to target" aria-valuemin="-3" aria-valuemax="3"><i></i></div>
+  <div class="rail marks"><span>−3</span><span>2</span><span>1</span><span>0</span><span>1</span><span>2</span><span>+3</span></div>
+  <div class="rail"><span id="deviation"></span><div id="comp"><button id="darker" aria-label="Decrease exposure compensation">−</button><button id="zero" title="Reset compensation"></button><button id="lighter" aria-label="Increase exposure compensation">+</button></div></div>
+  <div id="gearLine"></div>
+</section>
+<div id="isoPanel" class="card" hidden></div>`);
+$('isoPanel').append($('quickISOGroup'));
+add('isoPanel',`<div class="pair"><label>Auto ISO ceiling<select id="isoCeiling"></select></label><label>Slowest Auto shutter<select id="floorTime"></select></label></div>`);
+fill('isoCeiling',[100,200,400,800,1600,3200,6400,12800,25600,51200].map(n=>[n,n]));
+$('isoCeiling').value=51200;
+fill('floorTime',[[0,'Automatic'],...[15,30,60,125,250,500,1000,2000,4000].map(n=>[n,'1/'+n])]);
+$('recommendedCard').querySelector('.section-header').textContent='Exposure notes';
+$('lightCard').querySelector('.section-header').textContent='Scene light';
+$('evCtrl').insertAdjacentHTML('beforeend','<div class="marks rail"><span>−4</span><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>');
+$('evCtrl').after($('evDescriptor'));
+$('calBtn').textContent='Enter reading';
+document.querySelector('.phone-meter-launch').append($('calBtn'));
+const gearBtn=document.querySelector('.dashboard-actions button');
+add('gearCard',`<div class="fieldGroup"><div class="pair"><label>Saved kits<select id="kits"></select></label><label>Kit name<input id="kitName" maxlength="48" placeholder="Weekend kit"></label></div>
+<div class="pair"><button id="kitSave">Save kit</button><button id="kitDelete">Remove kit</button></div><div class="sub" id="kitInfo" role="status"></div></div>`);
+$('advancedToggle').insertAdjacentHTML('beforebegin',`
+<div id="fieldBook" class="card fieldGroup">
+<details><summary>Exposure preview &amp; learning</summary>
+<svg id="preview" viewBox="0 0 320 126" role="img" aria-label="Illustration of exposure, background blur and subject movement">
+<defs><filter id="depth"><feGaussianBlur id="bokeh" stdDeviation="1"/></filter><filter id="motion"><feGaussianBlur id="trail" stdDeviation="0"/></filter></defs>
+<rect width="320" height="126" fill="#e5ceb0"/>
+<g filter="url(#depth)"><circle cx="237" cy="33" r="23" fill="#fff6ce"/>
+<path d="M-10 87L55 24 90 52 152 9 240 78 294 40 340 90V130H-10" fill="#7e9086"/>
+<path d="M-10 95L40 61 68 77 110 45 235 103 330 65V130H-10" fill="#425951"/></g>
+<path d="M0 96H320V126H0" fill="#b2a48b"/><path d="M0 116H320" stroke="#fcf3d7" stroke-width="2" stroke-dasharray="23 14"/>
+<g filter="url(#motion)"><path d="M91 101V85L115 80 128 65H162L180 80 202 85V101Z" fill="#ae3822"/>
+<path d="M122 80L132 69H158L172 80" fill="#292927"/>
+<circle cx="114" cy="101" r="10" fill="#242722"/><circle cx="180" cy="101" r="10" fill="#242722"/></g></svg>
+<p class="sub">Illustration of relative brightness, focus and motion. Actual blur depends on distance, optics and speed.</p><p id="lesson"></p>
+</details>
+<details id="rollPanel"><summary id="rollTitle">Film rolls</summary>
+<div id="newRoll"><div class="pair"><label>Film stock<select id="stock"></select></label><label>Frames<input id="capacity" type="number" min="1" max="999" value="36" list="sizes"></label></div>
+<datalist id="sizes"><option>12</option><option>24</option><option>36</option></datalist><p id="stockInfo" class="sub"></p>
+<button id="startRoll">Load film &amp; start roll</button></div>
+<div id="currentRoll" hidden><p id="framesLeft"></p>
+<label>Frame note<input id="shotNote" maxlength="240"></label>
+<div class="pair"><label>Location (optional)<input id="place" maxlength="100"></label><label>Reference photo<input id="reference" type="file" accept="image/*"></label></div>
+<button id="logShot">Log frame</button><button id="endRoll">Finish roll</button></div>
+<p id="rollMsg" role="status"></p>
+<div id="archives"><label>Roll archive<select id="rolls"></select></label>
+<label>Development &amp; scan notes<textarea id="lab" rows="2" maxlength="1500"></textarea></label>
+<button id="export">Export roll with photos · JSON</button><div id="contactSheet"></div></div>
+<p class="sub">Saved only in this browser. Reference photos are reduced to thumbnails. Export before clearing site data.</p></details>
+<details><summary>ND filters &amp; exposure timer</summary>
+<div class="pair"><label>Filter stops<input id="nd" type="number" min="0" max="24" step="any" value="10"></label><label>Base shutter<input id="baseTime" placeholder="Current shutter"></label></div>
+<div class="rail" id="filters">${[0,3,6,10,15].map(n=>'<button>'+n+'</button>').join('')}</div>
+<p id="filtered"></p><label>Target seconds (optional)<input id="wanted" type="number" min="0.001" step="any"></label><p id="needed"></p>
+<b id="countdown"></b><div class="pair"><button id="startTimer">Start timer</button><button id="stopTimer">Stop</button></div>
+<p class="sub">Keep this screen open with sound on. Background timers can pause.</p></details>
+<details><summary>Sun &amp; stars</summary>
+<label>Date<input type="date" id="day"></label>
+<div class="pair"><label>Latitude<input type="number" id="latitude" step="any"></label><label>Longitude<input type="number" id="longitude" step="any"></label></div>
+<button id="locate">Use my location</button><p id="sun"></p>
+<div class="pair"><label>Focal length (mm)<input type="number" id="starLens" min="1"></label><label>Crop factor<input id="crop" type="number" min=".1" step=".1" value="1"></label></div><p id="stars"></p></details>
+<details><summary>Exposure history</summary><button id="remember">Save this exposure</button><div id="past"></div></details>
+<details><summary>Preferences</summary><label>Distance units<select id="units"><option value="m">Metric</option><option value="ft">Feet</option></select></label><p id="offline" class="sub">Checking offline availability…</p></details>
+</div>`);
+$('recommendedCard').insertAdjacentHTML('afterend','<div id="shortcuts" class="pair"><button id="previous">Previous</button><button id="fastLog">Save exposure</button></div>');
+let mode='P',thirds=0,shift=0,apertures=[],times=[],lastGear='',restoring=false;
+const camera=()=>findCameraByName(val('cameraSelect'));
+const lens=()=>findLensByName(val('lensSelect'));
+const focal=()=>lens()?focalValueForLens(lens()):+val('focalInput')||50;
+const auto=()=>$('isoAutoBtn').getAttribute('aria-pressed')==='true'&&currentCaptureMode()!=='film';
+const near=(list,x)=>list.reduce((a,b)=>Math.abs(Math.log2(a/x))<Math.abs(Math.log2(b/x))?a:b);
+const pairText=r=>'ISO '+r.iso+' • f/'+r.N+' • '+fmtSh(r.t);
+function scales(){
+  const c=camera(),l=lens(),key=[val('cameraSelect'),val('lensSelect'),focal()].join('|');
+  if(key===lastGear)return;
+  lastGear=key;
+  const bounds=l?lensApertureAtFocal(l,focal()):{minA:1,maxA:32};
+  const stops=c?.aperture_step==='full'?[1,1.4,2,2.8,4,5.6,8,11,16,22,32,45,64]:
+    [1,1.1,1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22,25,29,32,36,40,45,51,57,64];
+  apertures=[...new Set([bounds.minA,...stops.filter(n=>n>bounds.minA&&n<bounds.maxA),bounds.maxA])];
+  const fastest=1/(c?.max_shutter_den||8000);
+  times=(c?.shutter_step==='full'?shuttersFull:shuttersThird).filter(t=>t>=fastest&&(c?.name!=='Pentax K1000'||t<=1));
+  if(!times.includes(fastest))times.push(fastest);
+  const n=+val('ap')||8,t=+val('time')||1/125;
+  fill('ap',apertures.map(n=>[n,'f/'+n]));fill('time',times.map(t=>[t,fmtSh(t)]));
+  $('ap').value=near(apertures,n);$('time').value=near(times,t);
+  $('floorTime').querySelectorAll('option').forEach(o=>o.disabled=+o.value>1/fastest);
+  if(+val('floorTime')>1/fastest)$('floorTime').value=0;
+}
+window.dialTargets=()=>({N:'AM'.includes(mode)?+val('ap'):0,t:'SM'.includes(mode)?+val('time'):0,maxTime:1/+val('floorTime')});
+window.fieldBracket=(r,span,step,param)=>{
+  const ap=param==='aperture',list=ap?apertures:times;
+  if(!list.length)return;
+  const center=near(list,ap?r.N:r.t),idx=list.indexOf(center);
+  const full=camera()?.[ap?'aperture_step':'shutter_step']==='full';
+  const stride=full?1:step*3,count=span*(full?1:3);
+  const frames=[];
+  for(let i=-Math.round(count/stride);i<=Math.round(count/stride);i++){
+    const v=list[idx-Math.sign(i)*Math.round(Math.abs(i*stride))];
+    if(v)frames.push(signed((ap?-2:1)*Math.log2(v/center))+' EV · '+(ap?'f/'+v:fmtSh(v)));
+  }
+  set('brOut',frames.join('  /  ')+(!full&&step===.5?' · Rounded to available dial positions.':'')+(frames.length<2*Math.round(count/stride)+1?' · Limited by gear.':''));
+};
+function render(){
+  const r=window.fieldExposure,d=evFromExposure(r.N,r.t,r.iso),err=effectiveEV()-thirds/3-d;
+  $('ap').value=r.N;$('time').value=r.t;
+  set('isoReading',r.iso);set('isoLabel',auto()?'ISO · AUTO':'ISO · FIXED');
+  set('modeName',({P:'Program',A:'Aperture priority',S:'Shutter priority',M:'Manual'})[mode]);
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('apLabel').classList.toggle('lock','AM'.includes(mode));$('timeLabel').classList.toggle('lock','SM'.includes(mode));
+  $('scale').style.setProperty('--pin',Math.min(100,Math.max(0,50+err*100/6))+'%');
+  $('scale').setAttribute('aria-valuenow',Math.min(3,Math.max(-3,err)).toFixed(2));
+  set('deviation',Math.abs(err)<.15?'On target':signed(err)+' EV '+(err>0?'over':'under'));
+  set('zero','EV '+signed(thirds/3));
+  set('gearLine',[val('cameraSelect'),val('lensSelect'),currentFilm()?.name].filter(Boolean).join('  /  ')||'No gear selected');
+  set('output',pairText(r));set('headerRecommendation',pairText(r));
+  const reason='At EV '+effectiveEV().toFixed(1)+', '+(auto()?'Auto ISO chose ':'fixed ISO is ')+r.iso+'. '+(mode==='P'?'Program balances motion and depth.':mode==='A'?'Aperture stays fixed as light changes.':mode==='S'?'Shutter speed stays fixed as light changes.':'Both dials stay fixed. '+(auto()?'Choose fixed ISO for full manual exposure.':'Follow the meter to adjust exposure.'));
+  if(mode!=='P'||shift||+val('floorTime')||thirds)set('whyDetails',reason);
+  set('lesson',reason+' Opening the lens one stop doubles the light. Halving the exposure time offsets that change.');
+  $('preview').style.filter='brightness('+Math.max(.1,Math.min(4,2**((err+thirds/3)/2)))+')';
+  $('bokeh').setAttribute('stdDeviation',Math.min(8,10/r.N));
+  $('trail').setAttribute('stdDeviation',Math.min(18,r.t*190)+' 0');
+  $('starLens').placeholder=focal();
+  const step=$('mtBracketStep'),full=camera()?.[val('mtBracketParam')==='aperture'?'aperture_step':'shutter_step']==='full';
+  for(const o of step.options)o.disabled=full&&+o.value<1;
+  if(step.selectedOptions[0]?.disabled)step.value=1;
+  updateDOF();updateMotion();updateBracket();updateReciprocity();updatePushPull();
+  filters();stars();
+}
+const base=recalc;
+let pairs=[],prior=null,last=null;
+window.recalc=function(){
+  scales();
+  $('evBias').value=-thirds/3;
+  window.fieldExposure=null;
+  base();
+  const match=valText().match(/ISO (\d+) • f\/([\d.]+) • (.+)/);
+  if(!match)return;
+  const locks=dialTargets(),iso=+match[1],ev=effectiveEV()-thirds/3;
+  let N=near(apertures,locks.N||+match[2]),t=near(times,locks.t||parseShutterText(match[3]));
+  const available=auto()&&!locks.t?times.filter(x=>x<=locks.maxTime):times;
+  const bestN=t=>near(apertures,Math.sqrt(2**ev*t*iso/100));
+  if(locks.t&&!locks.N)N=bestN(t);
+  if(!locks.t){
+    if(!locks.N&&t>locks.maxTime&&auto())N=bestN(available[0]);
+    t=near(available,requiredShutter(ev,iso,N));
+  }
+  const baseline=evFromExposure(N,t,iso);
+  pairs=apertures.map(n=>({N:n,t:near(available,requiredShutter(baseline,iso,n)),iso}))
+    .filter(p=>Math.abs(evFromExposure(p.N,p.t,iso)-baseline)<.25);
+  if(mode==='P'&&shift){
+    const index=pairs.findIndex(r=>r.N===N);
+    shift=Math.max(-index,Math.min(shift,pairs.length-1-index));
+    ({N,t}=pairs[index+shift]);
+  }
+  const r=window.fieldExposure={iso,N,t};
+  const delta=ev-evFromExposure(N,t,iso);
+  const warnings=[];
+  if(Math.abs(delta)>.32)warnings.push(delta>0?'Too bright. Use a faster shutter, smaller aperture or ND filter.':'Too dark. Open the lens, increase exposure time or add light.');
+  if(!getCI().tripod&&!getCI().panning&&t>1/Math.max(30,focal())*1.1)warnings.push('Slow handheld shutter. Brace the camera or use a tripod.');
+  if(mode==='M'&&auto())warnings.push('Auto ISO is active. Tap ISO for full manual control.');
+  if(mode==='P'&&!shift&&Math.abs(delta)<.32&&!warnings.length&&$('warning').textContent.includes('Creative intent note'))warnings.push($('warning').textContent);
+  set('warning',warnings.join(' '));
+  const rows=pairs.filter(p=>p.N!==N);
+  for(const id of ['altTable','altTableFull']){
+    const body=$(id).querySelector('tbody');body.replaceChildren();
+    for(const row of id==='altTable'?rows.slice().sort((a,b)=>Math.abs(Math.log(a.N/N))-Math.abs(Math.log(b.N/N))).slice(0,4):rows){
+      const tr=body.insertRow();
+      for(const v of [row.iso,'f/'+row.N,fmtSh(row.t)])tr.insertCell().textContent=v;
+    }
+  }
+  $('altToggle').disabled=!rows.length;
+  $('altToggle').title='Equivalent pairs at this ISO, ignoring dial locks';
+  render();
+  if(!window.__evDragging&&!restoring){
+    const now=snapshot();
+    if(last&&pairText(last)!==pairText(now))prior=last;
+    last=now;
+    $('previous').disabled=!prior;
+  }
+};
+function valText(){return $('output').textContent}
+function changeMode(m){mode=m;shift=0;recalc()}
+for(const b of $('modes').children)b.onclick=()=>changeMode(b.dataset.mode);
+$('ap').onchange=()=>changeMode('SM'.includes(mode)?'M':'A');
+$('time').onchange=()=>changeMode('AM'.includes(mode)?'M':'S');
+for(const [id,n] of [['darker',-1],['zero',0],['lighter',1]])on(id,()=>{thirds=n?Math.max(-9,Math.min(9,thirds+n)):0;shift=0;recalc()});
+on('sensitivity',()=>{
+ if(currentCaptureMode()==='film'){if(!$('gearCard').offsetHeight)gearBtn.click();$('isoSelect').scrollIntoView({block:'center'});return}
+ $('isoPanel').hidden=!$('isoPanel').hidden;
+});
+let touch;
+$('dials').ontouchstart=e=>touch=e.touches[0];
+$('dials').ontouchend=e=>{
+ const dx=e.changedTouches[0].clientX-touch.clientX;
+ if(mode==='P'&&Math.abs(dx)>48&&Math.abs(e.changedTouches[0].clientY-touch.clientY)<32){shift+=Math.sign(dx);recalc()}
+};
+for(const id of ['floorTime','isoCeiling','mtBracketParam'])$(id).addEventListener('change',()=>recalc());
+function view(advanced){
+ document.body.classList.toggle('quickView',!advanced);
+ $('quick').setAttribute('aria-pressed',!advanced);$('expert').setAttribute('aria-pressed',advanced);
+ if(!advanced)for(const [id,b] of [['creativeCard',$('creativeToggle')],['advancedDrawer',$('advancedToggle')]])if($(id).offsetHeight)b.click();
+}
+on('quick',()=>view(false));on('expert',()=>view(true));
+function night(enabled){document.documentElement.classList.toggle('redLight',enabled);$('night').setAttribute('aria-pressed',enabled)}
+on('night',()=>night(!document.documentElement.classList.contains('redLight')));
+function units(feet){
+ for(const id of ['mtDofDistance','mtMotionDistance']){
+   const el=$(id),scale=feet?.3048:1;
+   if(el.dataset.unit&&el.dataset.unit!==val('units'))el.value=+(+el.value*(feet?1/.3048:.3048)).toFixed(3);
+   el.dataset.unit=val('units');el.step='any';el.min=.1/scale;
+   el.parentElement.firstChild.textContent=(id==='mtDofDistance'?'Focus':'Subject')+' distance ('+val('units')+')';
+ }
+}
+$('units').onchange=()=>{units(val('units')==='ft');recalc()};
+const keys=['captureMode','cameraSelect','lensSelect','focalInput','filmSelect','isoSelect','quickISO','isoCeiling','floorTime','units','mtDofFormat'];
+const segments=['ciBlurSeg','ciMoveSeg','ciGrainSeg'];
+function settings(){
+ return {...Object.fromEntries(keys.map(k=>[k,val(k)])),manual:$('isoAutoBtn').getAttribute('aria-pressed')!=='true',
+   intent:segments.map(k=>$(k).querySelector('.active')?.dataset.val),tripod:$('ciTripod2').checked,pan:$('ciPanning2').checked,
+   night:document.documentElement.classList.contains('redLight'),advanced:!document.body.classList.contains('quickView')};
+}
+function snapshot(){return {...window.fieldExposure,ev:effectiveEV(),date:new Date().toISOString(),setup:settings(),film:currentFilm()?.name}}
+function assign(k,v){if(v==null||v==='__custom__')return;const e=$(k);if(e.options&&![...e.options].some(o=>o.value===String(v)))return;e.value=v}
+function restore(s){
+ restoring=true;mode='P';shift=thirds=0;
+ assign('captureMode',s.captureMode);$('captureMode').dispatchEvent(new Event('change'));
+ refreshCameras();assign('cameraSelect',s.cameraSelect);refreshLenses();assign('lensSelect',s.lensSelect);
+ if(lens())updateFocalConstraint(lens(),true);
+ refreshFilms();assign('filmSelect',s.filmSelect);refreshISOForSelectedBrand();
+ for(const k of keys.slice(3))assign(k,s[k]);
+ if(s.manual===($('isoAutoBtn').getAttribute('aria-pressed')==='true'))$('isoAutoBtn').click();
+ assign('quickISO',s.quickISO);
+ segments.forEach((k,i)=>$(k).querySelector('[data-val="'+s.intent?.[i]+'"]')?.click());
+ $('ciTripod2').checked=!!s.tripod;$('ciPanning2').checked=!!s.pan;updateCISummary();
+ units(val('units')==='ft');night(!!s.night);view(!!s.advanced);$('isoPanel').hidden=true;
+ lastGear='';restoring=false;recalc();
+}
+function recall(x){
+ const before=snapshot();
+ restore({...x.setup,manual:true,quickISO:x.iso});
+ exposureMeterSource='scene';window.__phoneMeterEV=null;
+ setEvControlValue(x.ev,'api');updateMeterSourceUI();
+ $('ap').value=near(apertures,x.N);$('time').value=near(times,x.t);changeMode('M');
+ prior=before;$('previous').disabled=false;window.scrollTo(0,0);
+}
+on('previous',()=>{if(prior)recall(prior)});
+const kits=read('kits',[]);
+function kitList(){fill('kits',[['','Select kit'],...kits.map((k,i)=>[i,k.name])])}
+kitList();
+on('kitSave',()=>{
+ const name=val('kitName').trim();
+ if(!name)return set('kitInfo','Give the kit a name first.');
+ const i=kits.findIndex(k=>k.name===name);
+ if(i>=0&&!confirm('Replace this kit?'))return;
+ kits[i<0?kits.length:i]={name,setup:settings()};
+ if(save('kits',kits)){kitList();$('kitName').value='';set('kitInfo','Saved '+name)}
+});
+$('kits').onchange=()=>{if(val('kits')){const k=kits[val('kits')];restore(k.setup);$('kitName').value=k.name;set('kitInfo','Loaded '+k.name)}};
+on('kitDelete',()=>{if(val('kits')&&confirm('Remove this saved kit?')){kits.splice(+val('kits'),1);save('kits',kits);kitList();set('kitInfo','Kit removed.')}});
+on('gearReset',()=>{thirds=0;changeMode('P')});
+$('captureMode').addEventListener('change',()=>{$('isoPanel').hidden=true;changeMode('P')});
+let history=read('history',[]);
+function historyList(){
+ $('past').replaceChildren();
+ history.forEach(x=>{
+  const b=document.createElement('button');
+  b.textContent=pairText(x)+' · EV '+x.ev.toFixed(1)+' · '+new Date(x.date).toLocaleString();
+  b.onclick=()=>recall(x);$('past').append(b);
+ });
+}
+function remember(){
+ history=[snapshot(),...history].slice(0,50);
+ if(save('history',history)){historyList();set('remember','Saved · '+history.length+' recent')}
+}
+on('remember',remember);
+on('cameraMeterUse',()=>{if(!$('cameraMeterUse').disabled)remember()});
+let stocks=allFilms();
+fill('stock',stocks.map((f,i)=>[i,f.name]));
+function stockDetails(){
+ const f=stocks[val('stock')];
+ const info=$('stockInfo');
+ info.textContent='ISO '+f.box_iso+' · '+(f.name.startsWith('Ilford')?'Black and white':/Tri-X|T-Max|Acros/.test(f.name)?'Black and white':filmsBuiltin.includes(f)?'Color negative':'Custom film');
+ function source(url,label){
+   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=label;info.append(a);
+ }
+ if(f.name==='Kodak Gold 200'){
+   info.append(' · Daylight balanced, vivid colors, fine grain. Latitude −2 to +3 stops. ');
+   source('https://www.kodak.com/en/still-film/product/consumer/gold-200-film/','Kodak');
+ }
+ if(f.name==='Ilford HP5+ 400'){
+   info.append(' · Wide latitude, fine grain and moderate contrast. ');
+   source('https://www.ilfordphoto.com/hp5-plus-120','HP5 Plus');
+ }
+ if(f.name.startsWith('Ilford')){
+   const a=document.createElement('a');a.href='https://www.ilfordphoto.com/amfile/file/download/file/1964/product/698/';a.target='_blank';a.textContent=' Ilford exposure guide';info.append(a);
+ }
+}
+$('stock').onchange=stockDetails;stockDetails();
+$('rollPanel').addEventListener('toggle',()=>{
+ if(!$('rollPanel').open||active())return;
+ const current=currentFilm()?.name||stocks[val('stock')]?.name;
+ stocks=allFilms();fill('stock',stocks.map((f,i)=>[i,f.name]));
+ $('stock').value=Math.max(0,stocks.findIndex(f=>f.name===current));stockDetails();
+});
+const rolls=read('rolls',[]);
+const active=()=>rolls.find(r=>!r.finished);
+function archive(){
+ const roll=rolls[val('rolls')];if(!roll)return;
+ $('lab').value=roll.lab||'';$('contactSheet').replaceChildren();
+ roll.shots.forEach((x,i)=>{
+   const row=document.createElement('p');
+   row.textContent='#'+(i+1)+' · '+pairText(x)+' · '+new Date(x.date).toLocaleString()+' · '+[x.setup.lensSelect,x.place,x.note].filter(Boolean).join(' / ');
+   if(x.photo){const img=new Image();img.src=x.photo;img.alt='Frame '+(i+1);row.append(img)}
+   $('contactSheet').prepend(row);
+ });
+}
+function book(){
+ const roll=active();$('newRoll').hidden=!!roll;$('currentRoll').hidden=!roll;
+ set('rollTitle',roll?'Film · '+roll.stock+' · '+roll.shots.length+'/'+roll.size:'Film rolls');
+ set('fastLog',roll?'Log frame '+(roll.shots.length+1):'Save exposure');
+ if(roll)set('framesLeft',roll.stock+' · '+(roll.size-roll.shots.length)+' frames left');
+ $('archives').hidden=!rolls.length;
+ fill('rolls',rolls.map((r,i)=>[i,'#'+(rolls.length-i)+' '+r.stock+' · '+r.shots.length+' frames']));
+ archive();
+}
+$('rolls').onchange=archive;
+$('lab').oninput=()=>{rolls[val('rolls')].lab=val('lab');save('rolls',rolls)};
+on('startRoll',()=>{
+ const size=+val('capacity'),f=stocks[val('stock')];
+ if(!Number.isInteger(size)||size<1||size>999)return set('rollMsg','Choose 1–999 frames.');
+ const s=settings();
+ restore({...s,captureMode:'film',filmSelect:f.brand,isoSelect:f.box_iso,advanced:true});
+ if(currentFilm()?.name!==f.name)return set('rollMsg','Choose this stock under Gear first.');
+ rolls.unshift({stock:f.name,size,started:new Date().toISOString(),shots:[]});
+ if(!save('rolls',rolls)){rolls.shift();return}
+ set('rollMsg','');book();
+});
+on('endRoll',()=>{if(confirm('Finish this roll and keep it in the archive?')){active().finished=new Date().toISOString();save('rolls',rolls);book()}});
+async function thumbnail(file){
+ if(!file)return;
+ const img=new Image(),url=URL.createObjectURL(file);
+ try{
+   img.src=url;await img.decode();
+   const c=document.createElement('canvas'),ratio=Math.min(1,320/Math.max(img.width,img.height));
+   c.width=img.width*ratio;c.height=img.height*ratio;
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.65);
+ }finally{URL.revokeObjectURL(url)}
+}
+async function log(){
+ const roll=active();
+ if(!roll){remember();set('fastLog','Saved ✓');setTimeout(()=>{if(!active())set('fastLog','Save exposure')},1300);return}
+ if(roll.stock!==currentFilm()?.name){alert('Select '+roll.stock+' in Film mode to continue this roll.');return}
+ const x={...snapshot(),note:val('shotNote'),place:val('place')};
+ $('fastLog').disabled=$('logShot').disabled=$('endRoll').disabled=true;
+ try{
+   x.photo=await thumbnail($('reference').files[0]);roll.shots.push(x);
+   if(roll.shots.length===roll.size)roll.finished=x.date;
+   if(!save('rolls',rolls)){roll.shots.pop();delete roll.finished;return}
+   $('shotNote').value=$('reference').value='';set('rollMsg',roll.finished?'Roll complete.':'Frame '+roll.shots.length+' saved.');book();
+ }catch{alert('Could not read this image. Choose a JPEG or clear the photo.')}
+ finally{$('fastLog').disabled=$('logShot').disabled=$('endRoll').disabled=false}
+}
+on('fastLog',log);on('logShot',log);
+on('export',()=>{
+ const r=rolls[val('rolls')],a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='Roll-'+r.started.slice(0,10)+'-'+(rolls.length-val('rolls'))+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+});
+let seconds=0,timer,audio,wake;
+function duration(t){
+ if(t<1)return +t.toPrecision(4)+' s';
+ return (t>=60?Math.floor(t/60)+' min ':'')+ +(t%60).toFixed(2)+' s';
+}
+function filters(){
+ const t=val('baseTime').trim()?parseShutterText(val('baseTime')):window.fieldExposure?.t;
+ const n=+val('nd'),film=currentFilm(),curve=RECIP_TABLE[film?.name];
+ seconds=0;
+ if(!(t>0&&n>=0&&n<=24&&val('nd'))){set('filtered','Enter a shutter time and 0–24 stops.');set('needed','');return}
+ const raw=t*2**n;
+ seconds=curve?curve(raw):raw;
+ set('filtered',fmtSh(t)+' × '+Number((2**n).toFixed(2))+' → '+duration(raw)+(film&&raw>1?(curve?' · '+film.name+' corrected ≈ '+duration(seconds):' · No film correction available.'):''));
+ set('needed',+val('wanted')>0?'Filter for target before film correction · '+(+val('wanted')>=t?Math.log2(+val('wanted')/t).toFixed(2)+' stops':'Target is faster than base.'):'');
+}
+for(const id of ['nd','baseTime','wanted'])$(id).oninput=filters;
+for(const b of $('filters').children)b.onclick=()=>{$('nd').value=b.textContent;filters()};
+function stop(){clearInterval(timer);wake?.release();$('startTimer').disabled=false;set('countdown','')}
+on('stopTimer',stop);
+on('startTimer',()=>{
+ if(!(seconds>0&&Number.isFinite(seconds)))return;
+ const end=Date.now()+seconds*1000;
+ $('startTimer').disabled=true;
+ try{audio??=new AudioContext();audio.resume()}catch{}
+ navigator.wakeLock?.request('screen').then(w=>{if($('startTimer').disabled)wake=w;else w.release()}).catch(()=>{});
+ timer=setInterval(()=>{
+   const left=end-Date.now();
+   if(left>0){set('countdown',duration(left/1000));return}
+   stop();set('countdown','Time up');
+   if(audio){const osc=audio.createOscillator();osc.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.45)}
+ },50);
+});
+SunCalc.addTime(-4,'goldStart','goldEnd');
+function sun(){
+ const lat=+val('latitude'),lon=+val('longitude');
+ if(!val('latitude')||!val('longitude')||Math.abs(lat)>90||Math.abs(lon)>180||!val('day'))return set('sun','Enter valid coordinates and a date.');
+ const noon=new Date(val('day')+'T12:00:00Z');
+ const data=SunCalc.getTimes(new Date(+noon-lon*240000),lat,lon);
+ const clock=d=>isNaN(+d)?'—':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ set('sun','Blue · '+clock(data.dawn)+' – '+clock(data.goldStart)+' / '+clock(data.goldEnd)+' – '+clock(data.dusk)+'\nGolden · '+clock(data.goldStart)+' – '+clock(data.goldenHourEnd)+' / '+clock(data.goldenHour)+' – '+clock(data.goldEnd)+'\nSunrise '+clock(data.sunrise)+' · Sunset '+clock(data.sunset)+'\nDevice time · '+Intl.DateTimeFormat().resolvedOptions().timeZone+' · — means no crossing.');
+}
+$('day').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+on('locate',()=>{
+ if(!navigator.geolocation)return set('sun','Enter coordinates manually.');
+ navigator.geolocation.getCurrentPosition(p=>{$('latitude').value=p.coords.latitude.toFixed(5);$('longitude').value=p.coords.longitude.toFixed(5);sun()},()=>set('sun','Location unavailable. Enter coordinates manually.'),{timeout:10000});
+});
+function stars(){
+ const f=+val('starLens')||focal(),crop=+val('crop');
+ set('stars',f>0&&crop>0?'Stars · Try '+(500/f/crop).toFixed(2)+' s or less at '+f+' mm. The 500 rule is approximate. Zoom in and shorten if stars trail.':'Enter a positive focal length and crop factor.');
+}
+for(const id of ['day','latitude','longitude'])$(id).oninput=sun;
+for(const id of ['crop','starLens'])$(id).oninput=stars;
+book();historyList();sun();
+const saved=read('settings',null);
+if(saved)restore(saved);else{view(false);units(false);recalc()}
+// Keep the scene slider in sync when changing between a phone and incident meter.
+for(const type of ['pointerdown','keydown'])$('evCtrl').addEventListener(type,()=>{
+ exposureMeterSource='scene';updateMeterSourceUI();
+},true);
+let pending;
+function persist(){if(!restoring)save('settings',settings())}
+for(const type of ['change','click','input'])document.addEventListener(type,()=>{clearTimeout(pending);pending=setTimeout(persist,150)});
+window.addEventListener('pagehide',persist);
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>set('offline','Ready offline on this device.')).catch(()=>set('offline','Offline setup failed. Reload while connected.'));
+}else set('offline','Offline caching requires a supported browser and HTTPS.');
+});

@@ -137,7 +137,7 @@
     var ci=getCI(),focal=selectedFocal(),safe=sharpHandheldLimit(ci,focal);
     if(!isFinite(safe)||!(r.t>safe*1.03))return;
     var ev=currentSceneEV();if(!isFinite(ev))return;
-    var target=shutterAtOrFaster(null,safe);
+    var target=shutterAtOrFaster(findCameraByName(document.getElementById('cameraSelect').value),safe);
     var originalN=r.N;
     var needN=Math.sqrt(Math.pow(2,ev)*(r.iso/100)*target);
     var N=snapApertureSafe(needN,null,null,focal,target,ev,r.iso);

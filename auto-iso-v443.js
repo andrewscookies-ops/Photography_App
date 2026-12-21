@@ -70,11 +70,16 @@
     var ev=effectiveEV()+(parseFloat(document.getElementById('evBias')?.value)||0);
     var ci=getCI(),c=camera(),l=lens(),f=focal(l);
     var N=targetAperture(l,f,ci),t=targetShutter(c,f,ci);
+    if(window.dialTargets){
+      var locks=window.dialTargets();
+      N=locks.N||N;
+      t=locks.t||Math.min(t,locks.maxTime);
+    }
     var raw=100*N*N/(Math.pow(2,ev)*Math.max(t,1/32000));
     raw*=Math.pow(2,(ci.grain-0.5)*1.33);
     var lo=(c&&c.iso_min)||AUTO_STEPS[0],hi=(c&&c.iso_max)||AUTO_STEPS[AUTO_STEPS.length-1];
     lo=clamp(lo,AUTO_STEPS[0],AUTO_STEPS[AUTO_STEPS.length-1]);
-    hi=clamp(hi,lo,AUTO_STEPS[AUTO_STEPS.length-1]);
+    hi=clamp(Math.min(hi,Number(document.getElementById("isoCeiling")?.value)||51200),lo,AUTO_STEPS[AUTO_STEPS.length-1]);
     var clipped=raw<lo?'low':(raw>hi?'high':'');
     var iso=snapISO(clamp(raw,lo,hi));
     autoCtx={iso:iso,raw:raw,ev:ev,N:N,t:t,camera:c,lens:l,focal:f,ci:ci,clipped:clipped,lo:lo,hi:hi,safe:sharpHandheldLimit(f,ci)};
@@ -98,7 +103,7 @@
     var g=document.getElementById('quickISOGroup'),q=document.getElementById('quickISO'),b=document.getElementById('isoAutoBtn'),h=document.getElementById('autoISOHint');
     if(!q||!b)return;
     if(isFilm()){
-      b.style.display='none';q.readOnly=false;setStepVisibility(false);
+      b.style.display='none';q.value=filmISO();q.readOnly=true;setStepVisibility(false);
       if(g)g.classList.remove('manual-iso-mode');
       if(h)h.textContent='Film speed stays fixed to the selected film ISO.';
       return;

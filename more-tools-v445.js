@@ -28,6 +28,7 @@
     return '1/'+Math.max(1,Math.round(1/t));
   }
   function currentRecommendation(){
+    if(window.fieldExposure)return window.fieldExposure;
     var txt=byId('output')?.textContent||'';
     var iso=parseInt((txt.match(/ISO\s+(\d+)/i)||[])[1],10);
     var N=parseFloat((txt.match(/f\/([0-9.]+)/i)||[])[1]);
@@ -81,15 +82,17 @@
       total:far===Infinity?Infinity:(far-near)/1000
     };
   }
+  function unitScale(){return byId('units')?.value==='ft'?0.3048:1;}
   function fmtM(v){
     if(v===Infinity)return '∞';
     if(!(isFinite(v)))return '—';
+    if(byId('units')?.value==='ft')return (v/0.3048).toFixed(1)+' ft';
     if(v<1)return Math.round(v*100)+' cm';
     return (v<10?v.toFixed(2):v.toFixed(1))+' m';
   }
   function updateDOF445(){
     var out=byId('dofOut');if(!out)return;
-    var rec=currentRecommendation(),f=focalMm(),dist=num('mtDofDistance',3),coc=cocValue();
+    var rec=currentRecommendation(),f=focalMm(),dist=num('mtDofDistance',3)*unitScale(),coc=cocValue();
     if(!(f>0)){
       setOutput('dofOut','Enter a focal length under Gear to calculate depth of field.',true);return;
     }
@@ -99,14 +102,14 @@
     var d=dofCalc(rec.N,f,dist,coc);
     if(!d){setOutput('dofOut','Check the focus distance and format settings.',true);return;}
     var total=d.total===Infinity?'∞':fmtM(d.total);
-    setOutput('dofOut','At '+Math.round(f)+'mm, f/'+rec.N.toFixed(1)+' and '+dist.toFixed(1)+' m focus: near '+fmtM(d.near)+' • far '+fmtM(d.far)+' • total '+total+' • hyperfocal '+fmtM(d.H)+'.',false);
+    setOutput('dofOut','At '+Math.round(f)+'mm, f/'+rec.N.toFixed(1)+' and '+fmtM(dist)+' focus: near '+fmtM(d.near)+' • far '+fmtM(d.far)+' • total '+total+' • hyperfocal '+fmtM(d.H)+'.',false);
   }
 
   function updateMotion445(){
     var out=byId('motOut');if(!out)return;
     var f=focalMm(),assumed=false;
     if(!(f>0)){f=50;assumed=true;}
-    var speed=num('mtMotionSpeed',1.4),dist=num('mtMotionDistance',10),dir=byId('mtMotionDirection')?.value||'across';
+    var speed=num('mtMotionSpeed',1.4),dist=num('mtMotionDistance',10)*unitScale(),dir=byId('mtMotionDirection')?.value||'across';
     var factor=dir==='across'?1:(dir==='diagonal'?0.7:0.25);
     var omega=(speed/Math.max(dist,0.1))*factor;
     var blurMm=cocValue();
@@ -142,6 +145,7 @@
       setOutput('brOut','A current exposure recommendation is needed first.',true);return;
     }
     var span=num('mtBracketSpan',1),step=num('mtBracketStep',1),param=byId('mtBracketParam')?.value||'shutter';
+    if(window.fieldBracket){window.fieldBracket(rec,span,step,param);return;}
     var vals=[];
     for(var e=-span;e<=span+1e-9;e+=step)vals.push(parseFloat(e.toFixed(3)));
     var limits=false,ap=apertureBounds(),fast=cameraFastest();
